@@ -1,0 +1,997 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+</head>
+<body>
+<script>window.REP_EDITION=1</script>
+<title>FiberDesk — Fiber Sales CRM</title>
+<style>
+:root{
+  --bg:#F3F6F7; --surface:#FFFFFF; --surface2:#EAF0F2; --ink:#13252F; --muted:#5C7280;
+  --line:#D9E3E7; --accent:#0C7C8A; --accent-ink:#085E6A; --accent-soft:#DFF2F4;
+  --good:#177E4C; --good-soft:#DFF2E7; --warn:#A16A12; --warn-soft:#F7EDD8;
+  --bad:#B23A2E; --bad-soft:#F6E3E0; --dnc:#7A2A22; --sel:#F0F7F8;
+  --shadow:0 1px 2px rgba(19,37,47,.06),0 4px 16px rgba(19,37,47,.07);
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#0C161D; --surface:#131F28; --surface2:#1A2933; --ink:#E4EDF1; --muted:#8CA2AE;
+  --line:#24363F; --accent:#31B7C6; --accent-ink:#7ADAE4; --accent-soft:#0F3238;
+  --good:#3FBF7F; --good-soft:#12301F; --warn:#D9A23C; --warn-soft:#33270E;
+  --bad:#E06A5C; --bad-soft:#3A1713; --dnc:#E08A7E; --sel:#152730;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 16px rgba(0,0,0,.35);
+}}
+:root[data-theme="dark"]{
+  --bg:#0C161D; --surface:#131F28; --surface2:#1A2933; --ink:#E4EDF1; --muted:#8CA2AE;
+  --line:#24363F; --accent:#31B7C6; --accent-ink:#7ADAE4; --accent-soft:#0F3238;
+  --good:#3FBF7F; --good-soft:#12301F; --warn:#D9A23C; --warn-soft:#33270E;
+  --bad:#E06A5C; --bad-soft:#3A1713; --dnc:#E08A7E; --sel:#152730;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 16px rgba(0,0,0,.35);
+}
+:root[data-theme="light"]{
+  --bg:#F3F6F7; --surface:#FFFFFF; --surface2:#EAF0F2; --ink:#13252F; --muted:#5C7280;
+  --line:#D9E3E7; --accent:#0C7C8A; --accent-ink:#085E6A; --accent-soft:#DFF2F4;
+  --good:#177E4C; --good-soft:#DFF2E7; --warn:#A16A12; --warn-soft:#F7EDD8;
+  --bad:#B23A2E; --bad-soft:#F6E3E0; --dnc:#7A2A22; --sel:#F0F7F8;
+  --shadow:0 1px 2px rgba(19,37,47,.06),0 4px 16px rgba(19,37,47,.07);
+}
+*{box-sizing:border-box;margin:0}
+html,body{background:var(--bg);color:var(--ink)}
+body{font:14px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif;padding-bottom:60px}
+h1,h2,h3,.disp{font-family:"Bahnschrift","Segoe UI Semibold","Arial Narrow",sans-serif;letter-spacing:.2px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:7px;padding:6px 12px}
+button:hover{border-color:var(--accent)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button.pri{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.pri:hover{filter:brightness(1.08)}
+button.good{background:var(--good);border-color:var(--good);color:#fff;font-weight:600}
+button.ghost{background:transparent}
+button.danger{color:var(--bad);border-color:var(--bad)}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:6px 10px}
+textarea{width:100%;resize:vertical}
+label{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-bottom:3px;text-transform:uppercase;letter-spacing:.5px}
+.num{font-variant-numeric:tabular-nums}
+/* top bar */
+.top{position:sticky;top:0;z-index:40;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:18px;padding:10px 20px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-family:"Bahnschrift","Arial Narrow",sans-serif;font-size:19px;font-weight:700;letter-spacing:1px}
+.brand .tag{font-size:10px;letter-spacing:2px;color:var(--muted);font-weight:600;border-left:1px solid var(--line);padding-left:10px;margin-left:2px}
+.pulse{width:34px;height:14px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{border:none;background:transparent;color:var(--muted);font-weight:600;padding:7px 13px;border-radius:8px}
+.tabs button.on{background:var(--accent-soft);color:var(--accent-ink)}
+.top .spacer{flex:1}
+main{max-width:1280px;margin:22px auto;padding:0 20px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:16px 18px;margin-bottom:16px}
+.card h2{font-size:15px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin-bottom:12px}
+/* kpis */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:14px 16px}
+.kpi .v{font-family:"Bahnschrift","Arial Narrow",sans-serif;font-size:30px;font-weight:700;line-height:1.1}
+.kpi .l{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:600;margin-top:2px}
+.kpi.hot .v{color:var(--accent)}
+.kpi.good .v{color:var(--good)}
+.kpi.warn .v{color:var(--warn)}
+/* tables */
+.tblwrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);text-align:left;padding:8px 10px;border-bottom:2px solid var(--line);white-space:nowrap;user-select:none}
+th.sortable{cursor:pointer}
+th.sortable:hover{color:var(--accent-ink)}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--sel)}
+tbody tr.nohov{cursor:default}
+tbody tr.nohov:hover{background:transparent}
+td .sub{font-size:12px;color:var(--muted)}
+/* badges */
+.badge{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap}
+.st-New{background:var(--accent-soft);color:var(--accent-ink)}
+.st-NoAnswer{background:var(--surface2);color:var(--muted)}
+.st-Callback{background:var(--warn-soft);color:var(--warn)}
+.st-Interested{background:var(--accent-soft);color:var(--accent-ink);border:1px solid var(--accent)}
+.st-NotInterested{background:var(--bad-soft);color:var(--bad)}
+.st-DNC{background:var(--bad-soft);color:var(--dnc);text-decoration:line-through}
+.st-Sold{background:var(--good-soft);color:var(--good)}
+.chip{display:inline-block;font-size:12px;background:var(--surface2);border-radius:20px;padding:2px 9px;color:var(--muted)}
+/* toolbar */
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.bar input[type=search]{min-width:220px;flex:1;max-width:340px}
+.bulk{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--accent-soft);border:1px solid var(--accent);border-radius:10px;padding:8px 12px;margin-bottom:12px}
+.bulk b{color:var(--accent-ink)}
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(10,20,26,.45);z-index:50}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(480px,100%);background:var(--surface);z-index:51;box-shadow:-8px 0 30px rgba(0,0,0,.25);overflow-y:auto;padding:20px 22px}
+.drawer h3{font-size:20px;margin-bottom:2px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+.frow{margin-bottom:10px}
+.frow input,.frow select{width:100%}
+.stpills{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 14px}
+.stpills button{border-radius:20px;font-size:12px;font-weight:700;padding:4px 11px}
+.stpills button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.log{border-left:2px solid var(--line);padding-left:12px;margin-top:10px}
+.log .e{margin-bottom:8px;font-size:12.5px}
+.log .e .d{color:var(--muted);font-size:11px}
+/* modal */
+.modal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal .box{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);width:min(560px,100%);max-height:92vh;overflow-y:auto;padding:22px 24px;position:relative;z-index:61}
+.saleban{background:var(--good-soft);color:var(--good);border-radius:10px;padding:10px 14px;font-weight:700;margin-bottom:14px}
+/* status stacked bar */
+.stack{display:flex;height:16px;border-radius:8px;overflow:hidden;margin:6px 0 10px}
+.stack div{min-width:2px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.legend .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+/* import */
+.droppaste{border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--muted)}
+.mapgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:12px 0}
+.mapgrid .m{background:var(--surface2);border-radius:9px;padding:9px 11px}
+.mapgrid .m .h{font-weight:700;font-size:12.5px;margin-bottom:5px;word-break:break-all}
+.mapgrid select{width:100%}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 18px;border-radius:9px;font-weight:600;z-index:99;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
+#toast.show{opacity:1}
+.empty{color:var(--muted);text-align:center;padding:26px 10px}
+.hint{font-size:12px;color:var(--muted)}
+/* dashboard extras */
+.secttl{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);font-weight:700;margin:0 0 8px 2px}
+.act14{display:flex;gap:6px;align-items:flex-end;height:112px;padding-top:6px}
+.act14 .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;min-width:0}
+.act14 .b{width:70%;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px;opacity:.85}
+.act14 .n{font-size:10px;color:var(--muted)}
+.act14 .s{height:14px;font-size:10px;color:var(--good);font-weight:700}
+.act14 .dw{font-size:10px;color:var(--muted)}
+/* calendar */
+.calhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.calhead h2{margin:0;font-size:17px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal .dow{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);text-align:center;padding:2px 0;font-weight:700}
+.cal .day{background:var(--surface);border:1px solid var(--line);border-radius:9px;min-height:88px;padding:5px 6px;font-size:11.5px;overflow:hidden}
+.cal .day.dim{opacity:.4;min-height:20px}
+.cal .day.today{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.cal .dnum{font-weight:700;font-size:12px;margin-bottom:3px;color:var(--muted)}
+.cal .ev{display:block;width:100%;text-align:left;border:none;border-radius:5px;padding:2px 5px;margin-bottom:2px;font-size:10.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.cal .ev.cb{background:var(--warn-soft);color:var(--warn)}
+.cal .ev.cb.over{background:var(--bad-soft);color:var(--bad)}
+.cal .ev.inst{background:var(--good-soft);color:var(--good)}
+.cal .more{font-size:10px;color:var(--accent-ink);background:none;border:none;padding:1px 4px;cursor:pointer}
+@media (max-width:760px){.cal .day{min-height:56px}.cal .ev{font-size:9px}}
+/* auth */
+body.auth .tabs,body.auth #btnNew,body.auth #who,body.auth #btnOut,body.auth #btnDial{display:none}
+#btnDial{font-weight:700}
+.login{max-width:410px;margin:8vh auto}
+.login .frow input,.login .frow select{width:100%}
+.login h2{font-size:17px}
+.who{font-size:13px;color:var(--muted);font-weight:600}
+.pin{font-family:Consolas,monospace;background:var(--surface2);padding:2px 8px;border-radius:6px;font-weight:700}
+.rowacts{white-space:nowrap}
+.rowacts button{padding:3px 8px;font-size:12px;margin-left:4px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+@media (max-width:640px){.grid2,.grid3{grid-template-columns:1fr}}
+</style>
+
+<header class="top">
+  <div class="brand">
+    <svg class="pulse" viewBox="0 0 68 28" aria-hidden="true"><path d="M2 14 H24 L30 5 L38 23 L44 14 H66" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="66" cy="14" r="3.5" fill="var(--accent)"/></svg>
+    FIBERDESK <span class="tag">FIBER SALES CRM</span>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-act="nav" data-v="dashboard">Dashboard</button>
+    <button data-act="nav" data-v="calendar">Calendar</button>
+    <button data-act="nav" data-v="leads">Leads</button>
+    <button data-act="nav" data-v="sales">Sales</button>
+    <button data-act="nav" data-v="import">Import</button>
+    <button data-act="nav" data-v="team">Team</button>
+  </nav>
+  <div class="spacer"></div>
+  <span class="who" id="who"></span>
+  <button id="btnDial" data-act="addDial" title="Count a dial that isn’t logged on a lead — keeps your dial count live while you power-dial">📞 +1 Dial</button>
+  <button id="btnOut" class="ghost" data-act="logout">Log out</button>
+  <button id="btnNew" class="pri" data-act="addLead">＋ New Lead</button>
+</header>
+<main id="main"></main>
+<div id="overlay"></div>
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ---------- state ---------- */
+const LS='fiber_crm_v1';
+const STATUSES=['New','No Answer','Callback','Interested','Not Interested','DNC','Sold'];
+const STCOLOR={'New':'var(--accent)','No Answer':'#9AAAB4','Callback':'var(--warn)','Interested':'var(--accent-ink)','Not Interested':'var(--bad)','DNC':'var(--dnc)','Sold':'var(--good)'};
+let S=load();
+let view='dashboard';
+let F={q:'',status:'',agent:'',isp:'',fresh:false,sort:'createdAt',dir:-1};
+let SEL=new Set();
+let IMP=null; // {headers, rows, map[]}
+function load(){
+  try{const d=JSON.parse(localStorage.getItem(LS));if(d&&d.leads){d.creds=d.creds||{};d.extraDials=d.extraDials||{};
+    d.leads.forEach(l=>{if(l.sale&&l.sale.price!=null&&l.sale.comm==null){l.sale.comm=l.sale.price;delete l.sale.price;}});
+    return d;}}catch(e){}
+  return {leads:[],agents:[],nextId:1,creds:{},extraDials:{}};
+}
+function save(){localStorage.setItem(LS,JSON.stringify(S));}
+/* ---------- auth ---------- */
+let CUR=null;
+try{CUR=JSON.parse(sessionStorage.getItem('fiber_sess')||'null');}catch(e){}
+const isAdmin=()=>!!CUR&&CUR.role==='admin';
+function hash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return'h'+h.toString(36);}
+function myLeads(){return isAdmin()?S.leads:S.leads.filter(l=>l.agent===(CUR&&CUR.user));}
+function extraDialsFor(dISO){const ed=S.extraDials||{};
+  if(isAdmin()){let n=0;for(const u in ed)n+=ed[u][dISO]||0;return n;}
+  return CUR?((ed[CUR.user]||{})[dISO]||0):0;}
+function setSess(u){CUR=u;if(u)sessionStorage.setItem('fiber_sess',JSON.stringify(u));else sessionStorage.removeItem('fiber_sess');}
+/* ---------- utils ---------- */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const nowStamp=()=>new Date().toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+function fmtDate(iso){if(!iso)return'—';const[y,m,d]=iso.split('-').map(Number);if(!y||!m||!d)return esc(iso);return new Date(y,m-1,d).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'});}
+function relDate(iso){if(!iso)return'never';const t=today();if(iso===t)return'today';const diff=Math.round((parseISO(t)-parseISO(iso))/864e5);if(diff===1)return'yesterday';if(diff>1)return diff+'d ago';if(diff===-1)return'tomorrow';return'in '+(-diff)+'d';}
+function parseISO(iso){const[y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).getTime();}
+const normPhone=p=>{let d=String(p||'').replace(/\D/g,'');if(d.length===11&&d[0]==='1')d=d.slice(1);return d;};
+function fmtPhone(p){const d=normPhone(p);if(d.length===10)return'('+d.slice(0,3)+') '+d.slice(3,6)+'-'+d.slice(6);return p||'—';}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2600);}
+function stCls(s){return'st-'+String(s||'New').replace(/\s/g,'');}
+function badge(s){return'<span class="badge '+stCls(s)+'">'+esc(s)+'</span>';}
+async function download(filename,text){
+  if(window.claude&&window.claude.downloads){
+    try{await window.claude.downloads.save({filename,data:text});return;}
+    catch(e){
+      if(e&&e.code==='extension_not_enabled'){
+        try{await window.claude.downloads.save({filename:filename.replace(/\.\w+$/,'.txt'),data:text});return;}catch(e2){e=e2;}
+      }
+      if(e&&e.code==='declined')return;
+    }
+  }
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
+  a.download=filename;document.body.appendChild(a);a.click();a.remove();
+}
+function csvOf(rows){return rows.map(r=>r.map(c=>{c=String(c==null?'':c);return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c;}).join(',')).join('\r\n');}
+/* ---------- setup codes (invite links) ---------- */
+const APP_URL='https://claude.ai/code/artifact/9af05570-1d67-4baf-9f8a-aaf032bb6feb';
+function b64(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s);}
+function unb64(s){const bin=atob(s);const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);return u8;}
+async function packCode(obj){
+  const bytes=new TextEncoder().encode(JSON.stringify(obj));
+  if(window.CompressionStream){
+    const stream=new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'));
+    return'FD1.'+b64(new Uint8Array(await new Response(stream).arrayBuffer()));
+  }
+  return'FD0.'+b64(bytes);
+}
+async function unpackCode(code){
+  code=String(code||'').replace(/\s+/g,'');
+  const m=code.match(/^(FD[01])\.([A-Za-z0-9+/=]+)$/);if(!m)throw new Error('bad');
+  const u8=unb64(m[2]);
+  if(m[1]==='FD1'){
+    const stream=new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate'));
+    return JSON.parse(new TextDecoder().decode(await new Response(stream).arrayBuffer()));
+  }
+  return JSON.parse(new TextDecoder().decode(u8));
+}
+function starterPkg(a){
+  const pkg={leads:S.leads.filter(l=>l.agent===a),agents:[a],nextId:S.nextId,
+    creds:{__admin__:'**locked**',__adminName__:S.creds.__adminName__||'Admin'}};
+  pkg.creds['rep:'+a]=S.creds['rep:'+a]||{pin:'0000'};
+  return pkg;
+}
+/* ---------- lead helpers ---------- */
+function newLead(o){
+  return Object.assign({id:S.nextId++,name:'',phone:'',phone2:'',email:'',address:'',city:'',state:'',zip:'',
+    isp:'',source:'',agent:'',status:'New',lastCalled:'',callCount:0,callbackDate:'',notes:'',log:[],
+    createdAt:today(),orderDate:'',cancelLead:false,sale:null},o||{});
+}
+function lead(id){return S.leads.find(l=>l.id===id);}
+function isFresh(l){return !!l.cancelLead&&l.status!=='Sold'&&l.status!=='DNC'&&(l.orderDate||l.createdAt)>=isoDaysAgo(30);}
+function agentsOf(){return S.agents.slice().sort((a,b)=>a.localeCompare(b));}
+function locOf(l){return[l.city,l.state].filter(Boolean).join(', ')||l.zip||'';}
+/* ---------- filtering ---------- */
+function filtered(){
+  const q=F.q.toLowerCase();
+  let r=myLeads().filter(l=>{
+    if(F.fresh&&!isFresh(l))return false;
+    if(F.status&&l.status!==F.status)return false;
+    if(F.agent&&(F.agent==='(unassigned)'?l.agent:l.agent!==F.agent))return false;
+    if(F.isp&&l.isp!==F.isp)return false;
+    if(q){const hay=(l.name+' '+l.phone+' '+l.email+' '+l.address+' '+l.city+' '+l.state+' '+l.zip+' '+l.isp+' '+l.source+' '+l.agent+' '+l.notes).toLowerCase();if(!hay.includes(q))return false;}
+    return true;
+  });
+  const k=F.sort;
+  r.sort((a,b)=>{
+    let x=a[k],y=b[k];
+    if(k==='callCount'){x=x||0;y=y||0;return(x-y)*F.dir;}
+    x=String(x==null?'':x).toLowerCase();y=String(y==null?'':y).toLowerCase();
+    if(x===''&&y!=='')return 1;if(y===''&&x!=='')return -1;
+    return x<y?-1*F.dir:x>y?1*F.dir:0;
+  });
+  return r;
+}
+/* ---------- views ---------- */
+function render(){
+  const m=$('#main');
+  const authed=!!S.creds.__admin__&&!!CUR;
+  document.body.classList.toggle('auth',!authed);
+  if(!S.creds.__admin__){m.innerHTML=vSetup();return;}
+  if(!CUR){m.innerHTML=vLogin();return;}
+  const canImport=isAdmin()||!!CUR.mgr;
+  if((!canImport&&view==='import')||(!isAdmin()&&view==='team'))view='dashboard';
+  document.querySelectorAll('#tabs button').forEach(b=>{
+    b.classList.toggle('on',b.dataset.v===view);
+    const hide=(b.dataset.v==='team'&&!isAdmin())||(b.dataset.v==='import'&&!canImport);
+    b.style.display=hide?'none':'';
+  });
+  $('#who').textContent=CUR.user+(isAdmin()?' · Admin':'');
+  $('#btnDial').innerHTML='📞 +1 Dial · <b class="num">'+dialCount(myLeads(),today())+'</b>';
+  if(view==='dashboard')m.innerHTML=vDashboard();
+  else if(view==='calendar')m.innerHTML=vCalendar();
+  else if(view==='leads')m.innerHTML=vLeads();
+  else if(view==='sales')m.innerHTML=vSales();
+  else if(view==='import')m.innerHTML=vImport();
+  else m.innerHTML=vTeam();
+}
+/* ----- calendar ----- */
+let CAL=null;
+function vCalendar(){
+  const t=today();
+  if(!CAL){const d=new Date();CAL={y:d.getFullYear(),m:d.getMonth()};}
+  const L=myLeads();
+  const ev={};
+  L.forEach(l=>{
+    if(l.callbackDate&&l.status!=='Sold'&&l.status!=='DNC')
+      (ev[l.callbackDate]=ev[l.callbackDate]||[]).push({t:'cb',id:l.id,label:'📞 '+(l.name||fmtPhone(l.phone)),over:l.callbackDate<t});
+    if(l.sale&&l.sale.installDate)
+      (ev[l.sale.installDate]=ev[l.sale.installDate]||[]).push({t:'inst',id:l.id,label:'🔧 '+(l.name||'install')});
+  });
+  const first=new Date(CAL.y,CAL.m,1);
+  const start=first.getDay();
+  const dim=new Date(CAL.y,CAL.m+1,0).getDate();
+  const mname=first.toLocaleDateString([],{month:'long',year:'numeric'});
+  const overdue=L.filter(l=>l.status==='Callback'&&l.callbackDate&&l.callbackDate<t);
+  let h='<div class="calhead"><h2 class="disp">'+esc(mname)+'</h2><span style="flex:1"></span>'
+    +'<button data-act="calPrev">‹ Prev</button><button data-act="calToday">Today</button><button data-act="calNext">Next ›</button></div>';
+  if(overdue.length)h+='<div class="bulk" style="border-color:var(--bad);background:var(--bad-soft)"><b style="color:var(--bad)">'+overdue.length+' overdue callback'+(overdue.length>1?'s':'')+'</b>'
+    +overdue.slice(0,6).map(l=>'<button data-act="openLead" data-id="'+l.id+'">'+esc(l.name||fmtPhone(l.phone))+' · '+fmtDate(l.callbackDate)+'</button>').join('')
+    +(overdue.length>6?'<span class="hint">+'+(overdue.length-6)+' more</span>':'')+'</div>';
+  h+='<div class="card"><div class="cal">';
+  ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d=>h+='<div class="dow">'+d+'</div>');
+  for(let i=0;i<start;i++)h+='<div class="day dim"></div>';
+  for(let d=1;d<=dim;d++){
+    const iso=CAL.y+'-'+String(CAL.m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    const items=ev[iso]||[];
+    h+='<div class="day'+(iso===t?' today':'')+'"><div class="dnum num">'+d+'</div>'
+      +items.slice(0,3).map(e=>'<button class="ev '+(e.t==='cb'?('cb'+(e.over?' over':'')):'inst')+'" data-act="openLead" data-id="'+e.id+'">'+esc(e.label)+'</button>').join('')
+      +(items.length>3?'<button class="more" data-act="dayMore" data-d="'+iso+'">+'+(items.length-3)+' more</button>':'')
+      +'</div>';
+  }
+  h+='</div><div class="legend" style="margin-top:10px">'
+    +'<span><span class="sw" style="background:var(--warn)"></span>Callback</span>'
+    +'<span><span class="sw" style="background:var(--bad)"></span>Overdue callback</span>'
+    +'<span><span class="sw" style="background:var(--good)"></span>Install</span></div></div>';
+  return h;
+}
+function vSetup(){
+  return'<div class="card login"><h2>Rep? Set Up Here</h2>'
+    +'<div class="hint" style="margin-bottom:10px">Your admin sent you a setup code (a block of text starting with “FD1.”). Paste it below and hit Load — it has your leads and login.</div>'
+    +'<div class="frow"><label>Paste your setup code</label><textarea id="setupCode" rows="4" placeholder="FD1.…"></textarea></div>'
+    +'<button class="pri" style="width:100%" data-act="loadCode">Load setup code</button>'
+    +'<div class="hint" style="margin:12px 0 6px">Got a starter <b>file</b> instead? Load it here:</div>'
+    +'<div class="bar"><input type="file" id="starterFile" accept=".json,.txt" style="flex:1">'
+    +'<button data-act="loadStarter">Load file</button></div></div>'
+    +(window.REP_EDITION?'':'<div class="card login"><h2>Admin? First-Time Setup</h2>'
+    +'<div class="hint" style="margin-bottom:14px">Create the admin account. Only the admin can import leads, manage reps, and see the whole board.</div>'
+    +'<div class="frow"><label>Your Name</label><input id="suName" placeholder="e.g. Cole"></div>'
+    +'<div class="frow"><label>Admin Password</label><input id="suPw" type="password" placeholder="4+ characters"></div>'
+    +'<div class="frow"><label>Confirm Password</label><input id="suPw2" type="password"></div>'
+    +'<button class="pri" style="width:100%;margin-top:6px" data-act="setupAdmin">Create admin account</button></div>');
+}
+function vLogin(){
+  const an=S.creds.__adminName__||'Admin';
+  const adminOpt=S.creds.__admin__==='**locked**'?'':'<option value="__admin__">'+esc(an)+' (Admin)</option>';
+  return'<div class="card login"><h2>Sign In</h2>'
+    +'<div class="frow"><label>Who are you?</label><select id="loginUser">'+adminOpt
+    +agentsOf().map(a=>'<option value="'+esc(a)+'">'+esc(a)+'</option>').join('')+'</select></div>'
+    +'<div class="frow"><label>Password / PIN</label><input id="loginPw" type="password" autocomplete="current-password"></div>'
+    +'<button class="pri" style="width:100%;margin-top:6px" data-act="login">Sign in</button>'
+    +'<div class="hint" style="margin-top:10px">Reps: your PIN comes from your admin. You’ll only see leads assigned to you.</div></div>';
+}
+/* ----- dashboard ----- */
+function loggedDialCount(L,dISO){let n=0;L.forEach(l=>(l.log||[]).forEach(e=>{if(e.d===dISO&&/^Call/.test(e.action))n++;}));return n;}
+function dialCount(L,dISO){return loggedDialCount(L,dISO)+extraDialsFor(dISO);}
+function salesOn(L,dISO){return L.filter(l=>l.sale&&l.sale.soldDate===dISO).length;}
+function isoDaysAgo(n){const dt=new Date();dt.setDate(dt.getDate()-n);return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');}
+function vDashboard(){
+  const L=myLeads(),t=today();
+  const sold=L.filter(l=>l.status==='Sold');
+  const mtd=sold.filter(l=>l.sale&&l.sale.soldDate&&l.sale.soldDate.slice(0,7)===t.slice(0,7));
+  const cbDue=L.filter(l=>l.status==='Callback'&&l.callbackDate&&l.callbackDate<=t);
+  const installs=sold.filter(l=>l.sale&&l.sale.installDate&&l.sale.installDate>=t).sort((a,b)=>a.sale.installDate<b.sale.installDate?-1:1);
+  const contacted=L.filter(l=>(l.callCount||0)>0||l.status!=='New').length;
+  const conv=contacted?Math.round(sold.length/contacted*100):0;
+  const dialsToday=dialCount(L,t),salesToday=salesOn(L,t);
+  const todayClose=dialsToday?Math.round(salesToday/dialsToday*100):0;
+  let dialsWk=0,salesWk=0;for(let i=0;i<7;i++){const d=isoDaysAgo(i);dialsWk+=dialCount(L,d);salesWk+=salesOn(L,d);}
+  const wkClose=dialsWk?Math.round(salesWk/dialsWk*100):0;
+  const freshN=L.filter(isFresh).length;
+  let h='<h2 class="secttl">Today</h2><div class="kpis">'
+    +kpi(dialsToday,'Dials Today','hot')
+    +kpi(salesToday,'Sales Today','good')
+    +kpi(todayClose+'%','Today Close % (per dial)',salesToday?'good':'')
+    +kpi(cbDue.length,'Callbacks Due',cbDue.length?'warn':'')
+    +'</div>'
+    +'<h2 class="secttl">This Week & Pipeline</h2><div class="kpis">'
+    +kpi(dialsWk,'Dials (7d)')
+    +kpi(salesWk,'Sales (7d)','good')
+    +kpi(wkClose+'%','Close % (7d)')
+    +kpi(conv+'%','Close % (Overall)')
+    +kpi(mtd.length,'Sales This Month','good')
+    +kpi(installs.length,'Upcoming Installs','good')
+    +kpi(freshN,'🔥 Fresh Cancels',freshN?'warn':'')
+    +kpi(L.length,'Total Leads')
+    +kpi(L.filter(l=>l.status==='New').length,'Untouched','hot')
+    +'</div>';
+  // today's dial outcomes breakdown
+  const dsp={};
+  L.forEach(l=>(l.log||[]).forEach(e=>{if(e.d===t&&/^Call/.test(e.action)){const m=e.action.match(/^Call — (.+)$/);const k=m?m[1]:'Other';dsp[k]=(dsp[k]||0)+1;}}));
+  const extraT=extraDialsFor(t);if(extraT)dsp['Quick tally']=extraT;
+  const dspOrder=['Sold','Interested','Callback','No Answer','Not Interested','DNC','Other','Quick tally'].filter(k=>dsp[k]);
+  h+='<div class="card"><div style="display:flex;align-items:center;gap:10px"><h2 style="margin-bottom:0">Today’s Dial Outcomes</h2><span style="flex:1"></span><button data-act="setDials" title="Type in your real total for today — e.g. if you made calls before opening FiberDesk">✎ Set today’s count</button></div><div style="height:10px"></div>';
+  if(!dialsToday)h+='<div class="empty">No dials logged yet today — hit 📞 Log call on leads, tap 📞 +1 Dial up top while power-dialing, or ✎ set your count.</div>';
+  else{
+    h+='<div class="stack">'+dspOrder.map(k=>'<div style="flex:'+dsp[k]+';background:'+(STCOLOR[k]||'#9AAAB4')+'" title="'+k+': '+dsp[k]+'"></div>').join('')+'</div>'
+      +'<div class="legend">'+dspOrder.map(k=>'<span><span class="sw" style="background:'+(STCOLOR[k]||'#9AAAB4')+'"></span>'+k+' <b class="num">'+dsp[k]+'</b></span>').join('')
+      +'<span style="margin-left:auto"><b class="num">'+dialsToday+'</b> dials · <b class="num">'+todayClose+'%</b> closed</span></div>';
+  }
+  h+='</div>';
+  // 14-day activity chart
+  const days=[...Array(14)].map((_,i)=>{const iso=isoDaysAgo(13-i);const dt=new Date(iso+'T12:00:00');
+    return{iso,dw:['S','M','T','W','T','F','S'][dt.getDay()],dials:dialCount(L,iso),sales:salesOn(L,iso)};});
+  const mx=Math.max(1,...days.map(d=>d.dials));
+  h+='<div class="card"><h2>Activity — Last 14 Days</h2><div class="act14">'
+    +days.map(d=>'<div class="col" title="'+d.iso+': '+d.dials+' dials, '+d.sales+' sales">'
+      +'<div class="n num">'+(d.dials||'')+'</div>'
+      +'<div class="b" style="height:'+Math.round(d.dials/mx*56)+'px"></div>'
+      +'<div class="s num">'+(d.sales?'●'+d.sales:'')+'</div>'
+      +'<div class="dw">'+d.dw+'</div></div>').join('')
+    +'</div><div class="hint">Bars = dials · <span style="color:var(--good);font-weight:700">●</span> = sales that day</div></div>';
+  // status stack
+  const counts=STATUSES.map(s=>[s,L.filter(l=>l.status===s).length]).filter(x=>x[1]>0);
+  if(L.length){
+    h+='<div class="card"><h2>Pipeline</h2><div class="stack">'
+      +counts.map(([s,c])=>'<div style="flex:'+c+';background:'+STCOLOR[s]+'" title="'+esc(s)+': '+c+'"></div>').join('')
+      +'</div><div class="legend">'+counts.map(([s,c])=>'<span><span class="sw" style="background:'+STCOLOR[s]+'"></span>'+esc(s)+' <b class="num">'+c+'</b></span>').join('')+'</div></div>';
+  }
+  // leaderboard (whole team — friendly competition, no lead details)
+  const rows=agentsOf().map(a=>{
+    const mine=S.leads.filter(l=>l.agent===a);
+    const s=mine.filter(l=>l.status==='Sold').length;
+    const c=mine.filter(l=>(l.callCount||0)>0).length;
+    return{a,n:mine.length,c,s,cv:c?Math.round(s/c*100):0};
+  }).sort((x,y)=>y.s-x.s||y.c-x.c);
+  const un=isAdmin()?S.leads.filter(l=>!l.agent).length:0;
+  h+='<div class="card"><h2>Rep Leaderboard</h2>';
+  if(!rows.length)h+='<div class="empty">Add your reps in the Team tab, then assign leads to them.</div>';
+  else{h+='<div class="tblwrap"><table><thead><tr><th>Rep</th><th class="num">Leads</th><th class="num">Worked</th><th class="num">Sales</th><th class="num">Close %</th></tr></thead><tbody>'
+    +rows.map((r,i)=>'<tr class="nohov"><td><b>'+(i===0&&r.s>0?'🏆 ':'')+esc(r.a)+'</b></td><td class="num">'+r.n+'</td><td class="num">'+r.c+'</td><td class="num"><b>'+r.s+'</b></td><td class="num">'+r.cv+'%</td></tr>').join('')
+    +'</tbody></table></div>';
+    if(un)h+='<div class="hint" style="margin-top:8px">'+un+' lead'+(un>1?'s':'')+' unassigned — select them in Leads and distribute.</div>';}
+  h+='</div>';
+  // callbacks due
+  if(cbDue.length){
+    h+='<div class="card"><h2>Callbacks Due</h2><div class="tblwrap"><table><tbody>'
+      +cbDue.slice(0,10).map(l=>'<tr data-act="openLead" data-id="'+l.id+'"><td><b>'+esc(l.name||'(no name)')+'</b><div class="sub">'+esc(fmtPhone(l.phone))+'</div></td><td>'+esc(l.agent||'—')+'</td><td class="num">'+fmtDate(l.callbackDate)+' <span class="sub">('+relDate(l.callbackDate)+')</span></td></tr>').join('')
+      +'</tbody></table></div></div>';
+  }
+  // upcoming installs
+  if(installs.length){
+    h+='<div class="card"><h2>Upcoming Installs</h2><div class="tblwrap"><table><tbody>'
+      +installs.slice(0,10).map(l=>'<tr data-act="openLead" data-id="'+l.id+'"><td><b>'+esc(l.name)+'</b><div class="sub">'+esc(l.sale.isp||l.isp)+' · '+esc(l.sale.plan||'')+'</div></td><td>'+esc(l.sale.soldBy||l.agent||'—')+'</td><td class="num"><b>'+fmtDate(l.sale.installDate)+'</b> <span class="sub">('+relDate(l.sale.installDate)+')</span></td></tr>').join('')
+      +'</tbody></table></div></div>';
+  }
+  if(!L.length)h+='<div class="card"><div class="empty">No leads yet. Head to <b>Import</b> and pull in your lead sheets — CSV files or straight paste from Google Sheets.</div></div>';
+  return h;
+}
+function kpi(v,l,cls){return'<div class="kpi '+(cls||'')+'"><div class="v num">'+v+'</div><div class="l">'+l+'</div></div>';}
+/* ----- leads ----- */
+function vLeads(){
+  const list=filtered();
+  const isps=[...new Set(myLeads().map(l=>l.isp).filter(Boolean))].sort();
+  let h='<div class="bar">'
+    +'<input type="search" id="q" placeholder="Search name, phone, address…" value="'+esc(F.q)+'">'
+    +'<select id="fStatus"><option value="">All statuses</option>'+STATUSES.map(s=>'<option'+(F.status===s?' selected':'')+'>'+s+'</option>').join('')+'</select>'
+    +(isAdmin()?'<select id="fAgent"><option value="">All reps</option><option'+(F.agent==='(unassigned)'?' selected':'')+'>(unassigned)</option>'+agentsOf().map(a=>'<option'+(F.agent===a?' selected':'')+'>'+esc(a)+'</option>').join('')+'</select>':'')
+    +'<select id="fIsp"><option value="">All ISPs</option>'+isps.map(i=>'<option'+(F.isp===i?' selected':'')+'>'+esc(i)+'</option>').join('')+'</select>'
+    +'<button data-act="toggleFresh" class="'+(F.fresh?'pri':'')+'" title="Cancels/fallouts from the last 30 days">🔥 Fresh cancels ('+myLeads().filter(isFresh).length+')</button>'
+    +'<span class="chip num">'+list.length+' of '+myLeads().length+'</span>'
+    +'<button data-act="exportLeads">⬇ Export CSV</button>'
+    +(!isAdmin()?'<button class="pri" data-act="exportWork" title="Download your work file and send it to your admin">⬆ Export my work</button>':'')
+    +'</div>';
+  if(SEL.size){
+    h+='<div class="bulk"><b class="num">'+SEL.size+' selected</b>'
+      +(isAdmin()?'<select id="bulkAgent"><option value="">Assign to rep…</option>'+agentsOf().map(a=>'<option>'+esc(a)+'</option>').join('')+'</select>'
+        +'<button data-act="bulkAssign">Assign</button>'
+        +'<button data-act="bulkRR" title="Split selected leads evenly across all reps">Distribute round-robin</button>':'')
+      +'<select id="bulkStatus"><option value="">Set status…</option>'+STATUSES.map(s=>'<option>'+s+'</option>').join('')+'</select>'
+      +'<button data-act="bulkStatus">Apply</button>'
+      +(isAdmin()?'<button class="danger ghost" data-act="bulkDelete">Delete</button>':'')
+      +'<button class="ghost" data-act="clearSel">Clear</button></div>';
+  }
+  const TH=[['name','Lead'],['agent','Rep'],['isp','ISP'],['status','Status'],['lastCalled','Last Called'],['callCount','Calls'],['callbackDate','Callback']];
+  h+='<div class="card"><div class="tblwrap"><table><thead><tr>'
+    +'<th><input type="checkbox" id="selAll" '+(list.length&&list.every(l=>SEL.has(l.id))?'checked':'')+'></th>'
+    +TH.map(([k,t])=>'<th class="sortable" data-act="sort" data-k="'+k+'">'+t+(F.sort===k?(F.dir>0?' ▲':' ▼'):'')+'</th>').join('')
+    +'<th></th></tr></thead><tbody>';
+  if(!list.length)h+='<tr class="nohov"><td colspan="9"><div class="empty">'+(S.leads.length?'Nothing matches these filters.':'No leads yet — use the Import tab.')+'</div></td></tr>';
+  h+=list.map(l=>'<tr data-act="openLead" data-id="'+l.id+'">'
+    +'<td data-stop="1"><input type="checkbox" class="rowsel" data-id="'+l.id+'" '+(SEL.has(l.id)?'checked':'')+'></td>'
+    +'<td><b>'+esc(l.name||'(no name)')+'</b>'+(isFresh(l)?' <span title="Fresh cancel — fell through within the last 30 days">🔥</span>':'')+'<div class="sub num">'+esc(fmtPhone(l.phone))+(locOf(l)?' · '+esc(locOf(l)):'')+'</div></td>'
+    +'<td>'+(l.agent?esc(l.agent):'<span class="sub">—</span>')+'</td>'
+    +'<td>'+(l.isp?'<span class="chip">'+esc(l.isp)+'</span>':'<span class="sub">—</span>')+'</td>'
+    +'<td>'+badge(l.status)+'</td>'
+    +'<td class="num">'+(l.lastCalled?fmtDate(l.lastCalled)+' <span class="sub">('+relDate(l.lastCalled)+')</span>':'<span class="sub">never</span>')+'</td>'
+    +'<td class="num">'+(l.callCount||0)+'</td>'
+    +'<td class="num">'+(l.callbackDate?fmtDate(l.callbackDate):'<span class="sub">—</span>')+'</td>'
+    +'<td class="rowacts" data-stop="1">'
+      +'<button title="Log a call" data-act="quickCall" data-id="'+l.id+'">📞</button>'
+      +(l.status!=='Sold'?'<button title="Mark sold" data-act="openSale" data-id="'+l.id+'">💰</button>':'')
+      +'<button title="Not interested" data-act="quickNI" data-id="'+l.id+'">✗</button>'
+    +'</td></tr>').join('');
+  h+='</tbody></table></div></div>';
+  return h;
+}
+/* ----- sales ----- */
+function vSales(){
+  const t=today();
+  const sales=myLeads().filter(l=>l.sale).sort((a,b)=>(b.sale.soldDate||'')<(a.sale.soldDate||'')?-1:1);
+  const mtd=sales.filter(l=>(l.sale.soldDate||'').slice(0,7)===t.slice(0,7));
+  const wk=sales.filter(l=>l.sale.soldDate&&(parseISO(t)-parseISO(l.sale.soldDate))<7*864e5);
+  const commTot=sales.reduce((s,l)=>s+(parseFloat(l.sale.comm)||0),0);
+  const commMtd=mtd.reduce((s,l)=>s+(parseFloat(l.sale.comm)||0),0);
+  let h='<div class="kpis">'+kpi(sales.length,'Total Sales','good')+kpi(wk.length,'Last 7 Days')+kpi(mtd.length,'This Month')+kpi('$'+commMtd.toFixed(0),'Commission MTD','good')+kpi('$'+commTot.toFixed(0),'Total Commission')+'</div>';
+  h+='<div class="bar"><span class="chip num">'+sales.length+' sales</span><button data-act="exportSales">⬇ Export CSV</button></div>';
+  h+='<div class="card"><div class="tblwrap"><table><thead><tr><th>Customer</th><th>ISP / Plan</th><th class="num">Commission</th><th>Sold By</th><th class="num">Sold</th><th class="num">Install</th><th>Order #</th></tr></thead><tbody>';
+  if(!sales.length)h+='<tr class="nohov"><td colspan="7"><div class="empty">No sales logged yet. Mark a lead 💰 Sold to log the first one.</div></td></tr>';
+  h+=sales.map(l=>{const s=l.sale;const up=s.installDate&&s.installDate>=t;
+    return'<tr data-act="openLead" data-id="'+l.id+'"><td><b>'+esc(l.name)+'</b><div class="sub num">'+esc(fmtPhone(l.phone))+'</div></td>'
+    +'<td>'+esc(s.isp||l.isp||'—')+(s.plan?'<div class="sub">'+esc(s.plan)+(s.speed?' · '+esc(s.speed):'')+'</div>':'')+'</td>'
+    +'<td class="num">'+(s.comm?'$'+esc(s.comm):'—')+'</td>'
+    +'<td>'+esc(s.soldBy||l.agent||'—')+'</td>'
+    +'<td class="num">'+fmtDate(s.soldDate)+'</td>'
+    +'<td class="num">'+(s.installDate?('<b>'+fmtDate(s.installDate)+'</b>'+(up?' <span class="badge st-Sold">'+relDate(s.installDate)+'</span>':'')):'—')+'</td>'
+    +'<td class="num">'+esc(s.orderNum||'—')+'</td></tr>';}).join('');
+  h+='</tbody></table></div></div>';
+  return h;
+}
+/* ----- import ----- */
+const FIELDS=[['skip','— skip —'],['name','Full Name'],['firstName','First Name'],['lastName','Last Name'],['phone','Phone'],['phone2','Phone 2'],['email','Email'],['address','Street Address'],['city','City'],['state','State'],['zip','ZIP'],['isp','ISP'],['agent','Rep / Agent'],['orderStatus','Order Status (for filter)'],['orderDate','Order Date (for freshness)'],['status','Lead Status (New/Sold…)'],['lastCalled','Date Last Called'],['callbackDate','Callback Date'],['notes','Notes'],['source','Source / Sheet']];
+function guessField(h){
+  h=h.toLowerCase().trim();
+  if(/phone\s*service|wifi|mesh|standby|hunter\s*control|\bbark\b/.test(h))return'skip';
+  if(/first/.test(h))return'firstName';
+  if(/last.?name|surname/.test(h))return'lastName';
+  if(/full|customer|^name|lead name|contact|sign.?up/.test(h))return'name';
+  if(/phone.?2|alt|secondary|cell 2/.test(h))return'phone2';
+  if(/phone|mobile|cell/.test(h))return'phone';
+  if(/mail/.test(h))return'email';
+  if(/address|street/.test(h))return'address';
+  if(/city|town/.test(h))return'city';
+  if(/^st$|state|province/.test(h))return'state';
+  if(/zip|postal/.test(h))return'zip';
+  if(/\bisp\b|provider|carrier|company/.test(h))return'isp';
+  if(/rep|agent|assigned|owner|closer|setter/.test(h))return'agent';
+  if(/status|stage|disposition|result|outcome/.test(h))return'orderStatus';
+  if(/date/.test(h)&&/creat|order|sign.?up/.test(h))return'orderDate';
+  if(/last.?call|called/.test(h))return'lastCalled';
+  if(/callback|call.?back|follow/.test(h))return'callbackDate';
+  if(/note|comment/.test(h))return'notes';
+  if(/source|sheet|list|campaign|promo/.test(h))return'source';
+  return'skip';
+}
+function parseTable(text){
+  const delim=text.indexOf('\t')>-1?'\t':',';
+  const rows=[];let row=[],cur='',inQ=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(inQ){if(c==='"'){if(text[i+1]==='"'){cur+='"';i++;}else inQ=false;}else cur+=c;}
+    else if(c==='"')inQ=true;
+    else if(c===delim){row.push(cur);cur='';}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cur);cur='';if(row.some(x=>x.trim()!==''))rows.push(row);row=[];}
+    else cur+=c;
+  }
+  if(cur!==''||row.length){row.push(cur);if(row.some(x=>x.trim()!==''))rows.push(row);}
+  return rows;
+}
+function toISO(v){
+  v=String(v||'').trim();if(!v)return'';
+  if(/^\d{4}-\d{2}-\d{2}/.test(v))return v.slice(0,10);
+  const m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+  if(m){let y=m[3].length===2?'20'+m[3]:m[3];return y+'-'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0');}
+  const d=new Date(v);return isNaN(d)?'':d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function vImport(){
+  let h='<div class="card"><h2>Import Leads</h2>'
+    +'<div class="grid2" style="gap:16px"><div>'
+    +'<label>Upload a file</label><input type="file" id="impFile" accept=".csv,.tsv,.txt">'
+    +'<div class="hint" style="margin-top:6px">CSV or tab-separated. Export any lead sheet as CSV, or…</div></div><div>'
+    +'<label>Or paste straight from Google Sheets / Excel</label>'
+    +'<textarea id="impPaste" rows="5" placeholder="Copy the rows (with the header row) and paste here"></textarea>'
+    +'<button class="pri" style="margin-top:8px" data-act="parseImport">Preview import</button>'
+    +'</div></div></div>';
+  if(IMP){
+    h+='<div class="card"><h2>Map Columns</h2><div class="hint">We guessed each column — fix any that are wrong, or set to skip.</div><div class="mapgrid">'
+      +IMP.headers.map((hd,i)=>'<div class="m"><div class="h">'+esc(hd||('Column '+(i+1)))+'</div><div class="sub" style="margin-bottom:5px">'+esc((IMP.rows[0]&&IMP.rows[0][i])||'')+'</div>'
+        +'<select class="mapsel" data-i="'+i+'">'+FIELDS.map(([k,t])=>'<option value="'+k+'"'+(IMP.map[i]===k?' selected':'')+'>'+t+'</option>').join('')+'</select></div>').join('')
+      +'</div>'
+      +'<div class="grid3" style="margin-bottom:12px"><div class="frow"><label>Default ISP (if no column)</label><input id="impIsp" placeholder="e.g. Frontier"></div>'
+      +'<div class="frow"><label>Source tag</label><input id="impSrc" placeholder="e.g. July sheet"></div>'
+      +(isAdmin()
+        ?'<div class="frow"><label>Assign to</label><select id="impAssign"><option value="">Leave unassigned</option><option value="__rr__">Round-robin all reps</option>'+agentsOf().map(a=>'<option>'+esc(a)+'</option>').join('')+'</select></div>'
+        :'<div class="frow"><label>Assign to</label><div class="hint" style="padding-top:8px">Imports land unassigned — your admin hands them out.</div></div>')
+      +'<div class="frow"><label>Order-Status Filter</label><select id="impFilter">'
+      +'<option value="drop">Drop “completed / installed” rows</option>'
+      +'<option value="strict">Keep ONLY canceled / cannot-complete</option>'
+      +'<option value="all">No filter — keep every row</option></select></div></div>'
+      +'<div class="bar"><button class="pri" data-act="doImport">Import '+IMP.rows.length+' leads</button><button class="ghost" data-act="cancelImport">Cancel</button><span class="hint">Duplicates (same phone) are skipped · completed/installed orders are filtered out using the Order Status column.</span></div></div>';
+  }
+  if(!isAdmin())return h;
+  h+='<div class="card"><h2>Merge a Rep’s Work File</h2><div class="bar">'
+    +'<input type="file" id="workFile" accept=".json,.txt" style="max-width:260px">'
+    +'<button class="pri" data-act="mergeWork">Merge into master</button></div>'
+    +'<div class="hint">Reps hit “⬆ Export my work” in their copy and send you the file. Merging pulls in their call logs, statuses, notes, and sales — matched by phone number, so nothing duplicates.</div></div>';
+  h+='<div class="card"><h2>Backup & Restore</h2><div class="bar">'
+    +'<button data-act="backup">⬇ Backup everything (JSON)</button>'
+    +'<label style="display:inline;text-transform:none"><input type="file" id="restoreFile" accept=".json,.txt" style="max-width:230px"></label>'
+    +'<button data-act="restore">Restore from backup</button></div>'
+    +'<div class="hint">Data lives in this browser. Take a backup regularly, and use Export CSV to share lists with the team.</div></div>';
+  return h;
+}
+/* ----- team ----- */
+function vTeam(){
+  const L=S.leads;
+  let h='<div class="card"><h2>Reps & Logins</h2><div class="bar">'
+    +'<input id="newAgent" placeholder="Rep full name (First Last)" style="max-width:240px">'
+    +'<button class="pri" data-act="addAgent">Add rep</button>'
+    +'<span class="hint">Use full names. Each rep gets a login PIN — hand it to them. They only see their own leads.</span></div>';
+  if(!S.agents.length)h+='<div class="empty">No reps yet.</div>';
+  else h+='<div class="tblwrap"><table><thead><tr><th>Rep</th><th>Login PIN</th><th>Import Rights</th><th class="num">Leads</th><th class="num">Worked</th><th class="num">Sales</th><th></th></tr></thead><tbody>'
+    +agentsOf().map(a=>{const mine=L.filter(l=>l.agent===a);const c=S.creds['rep:'+a];
+      return'<tr class="nohov"><td><b>'+esc(a)+'</b></td>'
+      +'<td><span class="pin num">'+(c&&c.pin?esc(c.pin):'—')+'</span> <button class="ghost" data-act="resetPin" data-a="'+esc(a)+'" title="Generate a new PIN">↻</button></td>'
+      +'<td><button data-act="toggleMgr" data-a="'+esc(a)+'" class="'+(c&&c.mgr?'pri':'ghost')+'" title="Importers can upload lead sheets; their imports land unassigned until you hand them out">'+(c&&c.mgr?'📥 Importer':'— none')+'</button></td>'
+      +'<td class="num">'+mine.length+'</td><td class="num">'+mine.filter(l=>(l.callCount||0)>0).length+'</td><td class="num">'+mine.filter(l=>l.status==='Sold').length+'</td>'
+      +'<td style="text-align:right;white-space:nowrap"><button class="pri" data-act="copyInvite" data-a="'+esc(a)+'" title="One message with the app link, their setup code, and PIN — text it to them and they’re in">🔗 Invite</button> '
+      +'<button data-act="starterFile" data-a="'+esc(a)+'" title="Same thing as a file, if you’d rather send an attachment">📦 File</button> '
+      +'<button class="danger ghost" data-act="delAgent" data-a="'+esc(a)+'">Remove</button></td></tr>';}).join('')
+    +'</tbody></table></div>';
+  h+='</div><div class="card"><h2>Danger Zone</h2><div class="bar"><button class="danger" data-act="clearAll">Wipe all data</button><span class="hint">Deletes every lead, sale, and rep from this browser. Take a backup first (Import tab).</span></div></div>';
+  return h;
+}
+/* ---------- drawer ---------- */
+function openLead(id){
+  const l=lead(id);if(!l)return;
+  if(!isAdmin()&&l.agent!==CUR.user)return;
+  const ov=$('#overlay');
+  ov.innerHTML='<div class="scrim" data-act="closeOverlay"></div><div class="drawer" role="dialog" aria-label="Lead detail">'
+    +'<div style="display:flex;justify-content:space-between;align-items:start;gap:10px">'
+    +'<div><h3>'+esc(l.name||'(no name)')+'</h3><div class="sub num">'+esc(fmtPhone(l.phone))+' · added '+fmtDate(l.createdAt)+(l.source?' · '+esc(l.source):'')+'</div></div>'
+    +'<button class="ghost" data-act="closeOverlay">✕</button></div>'
+    +'<div class="stpills">'+STATUSES.map(s=>'<button data-act="setStatus" data-id="'+l.id+'" data-s="'+s+'" class="'+(l.status===s?'on':'')+'">'+s+'</button>').join('')+'</div>'
+    +(l.sale?'<div class="saleban">💰 SOLD — '+esc(l.sale.isp||'')+' '+esc(l.sale.plan||'')+(l.sale.comm?' · $'+esc(l.sale.comm)+' comm':'')+(l.sale.installDate?' · installs '+fmtDate(l.sale.installDate):'')+' <button style="float:right" data-act="openSale" data-id="'+l.id+'">Edit sale</button></div>':'')
+    +'<div class="card" style="box-shadow:none"><h2>Log a Call</h2><div class="bar">'
+    +'<select id="callDisp">'+['No Answer','Callback','Interested','Not Interested','DNC','Sold'].map(s=>'<option>'+s+'</option>').join('')+'</select>'
+    +'<input id="callNote" placeholder="Quick note (optional)" style="flex:1;min-width:140px">'
+    +'<button class="pri" data-act="logCall" data-id="'+l.id+'">📞 Log call</button></div>'
+    +'<div class="hint num">Last called: '+(l.lastCalled?fmtDate(l.lastCalled)+' ('+relDate(l.lastCalled)+')':'never')+' · '+(l.callCount||0)+' calls total</div></div>'
+    +'<div class="grid2">'
+    +fr(l,'name','Name')+fr(l,'phone','Phone')
+    +fr(l,'phone2','Phone 2')+fr(l,'email','Email')
+    +'</div>'+fr(l,'address','Street Address')
+    +'<div class="grid3">'+fr(l,'city','City')+fr(l,'state','State')+fr(l,'zip','ZIP')+'</div>'
+    +'<div class="grid2">'
+    +fr(l,'isp','ISP')
+    +'<div class="frow"><label>Assigned Rep</label>'+(isAdmin()
+      ?'<select data-f="agent" data-id="'+l.id+'"><option value="">Unassigned</option>'+agentsOf().map(a=>'<option'+(l.agent===a?' selected':'')+'>'+esc(a)+'</option>').join('')+'</select>'
+      :'<input value="'+esc(l.agent||'—')+'" disabled>')+'</div>'
+    +'<div class="frow"><label>Callback Date</label><input type="date" data-f="callbackDate" data-id="'+l.id+'" value="'+esc(l.callbackDate)+'"></div>'
+    +fr(l,'source','Source')
+    +'</div>'
+    +'<div class="frow"><label>Notes</label><textarea data-f="notes" data-id="'+l.id+'" rows="3">'+esc(l.notes)+'</textarea></div>'
+    +'<div class="bar">'+(l.status!=='Sold'?'<button class="good" data-act="openSale" data-id="'+l.id+'">💰 Mark Sold</button>':'')
+    +(isAdmin()?'<button class="danger ghost" data-act="delLead" data-id="'+l.id+'">Delete lead</button>':'')+'</div>'
+    +(l.log&&l.log.length?'<h2 style="font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-top:14px">History</h2><div class="log">'+l.log.slice().reverse().map(e=>'<div class="e"><div class="d">'+esc(e.date)+'</div>'+esc(e.action)+(e.note?' — '+esc(e.note):'')+'</div>').join('')+'</div>':'')
+    +'</div>';
+}
+function fr(l,f,label){return'<div class="frow"><label>'+label+'</label><input data-f="'+f+'" data-id="'+l.id+'" value="'+esc(l[f])+'"></div>';}
+/* ---------- sale modal ---------- */
+function openSale(id){
+  const l=lead(id);if(!l)return;
+  const s=l.sale||{};
+  const parts=(l.name||'').trim().split(/\s+/);
+  const fn=s.firstName!=null?s.firstName:(parts.shift()||'');
+  const ln=s.lastName!=null?s.lastName:parts.join(' ');
+  const by=s.soldBy||(!isAdmin()?CUR.user:(l.agent||''));
+  $('#overlay').innerHTML='<div class="modal"><div class="scrim" data-act="closeOverlay" style="z-index:60"></div><div class="box">'
+    +'<h3 style="margin-bottom:2px">💰 Log Sale — '+esc(l.name||'lead')+'</h3>'
+    +'<div class="hint" style="margin-bottom:14px">Fields marked * are required to count the sale.</div>'
+    +'<div class="grid2">'
+    +'<div class="frow"><label>Customer First Name *</label><input id="sFn" value="'+esc(fn)+'"></div>'
+    +'<div class="frow"><label>Customer Last Name *</label><input id="sLn" value="'+esc(ln)+'"></div>'
+    +'<div class="frow"><label>Phone (optional)</label><input id="sPhone" value="'+esc(s.phone!=null?s.phone:l.phone)+'"></div>'
+    +'<div class="frow"><label>Email (optional)</label><input id="sEmail" value="'+esc(s.email!=null?s.email:l.email)+'"></div>'
+    +'<div class="frow"><label>ISP *</label><input id="sIsp" value="'+esc(s.isp||l.isp)+'" placeholder="e.g. Frontier"></div>'
+    +'<div class="frow"><label>Install Date *</label><input id="sInstall" type="date" value="'+esc(s.installDate||'')+'"></div>'
+    +'<div class="frow"><label>Plan</label><input id="sPlan" value="'+esc(s.plan||'')+'" placeholder="e.g. Fiber 1 Gig"></div>'
+    +'<div class="frow"><label>Speed</label><input id="sSpeed" value="'+esc(s.speed||'')+'" placeholder="e.g. 1000/1000"></div>'
+    +'<div class="frow"><label>Your Commission ($)</label><input id="sComm" type="number" step="0.01" min="0" value="'+esc(s.comm||'')+'" placeholder="e.g. 150"></div>'
+    +'<div class="frow"><label>Sale Date</label><input id="sSold" type="date" value="'+esc(s.soldDate||today())+'"></div>'
+    +'<div class="frow"><label>Install Window</label><input id="sWindow" value="'+esc(s.window||'')+'" placeholder="e.g. 8–12 AM"></div>'
+    +'<div class="frow"><label>Order / Confirmation #</label><input id="sOrder" value="'+esc(s.orderNum||'')+'"></div>'
+    +'</div>'
+    +'<div class="frow"><label>Sold By — Rep First & Last Name *</label><input id="sBy" list="repNames" value="'+esc(by)+'" placeholder="e.g. Marcus Reed">'
+    +'<datalist id="repNames">'+agentsOf().map(a=>'<option value="'+esc(a)+'">').join('')+'</datalist></div>'
+    +'<div class="frow"><label>Sale Notes</label><textarea id="sNotes" rows="3" placeholder="Promo, autopay discount, equipment, gate code…">'+esc(s.notes||'')+'</textarea></div>'
+    +'<div class="bar" style="margin-top:6px"><button class="good" data-act="saveSale" data-id="'+l.id+'">Save sale</button>'
+    +(l.sale?'<button class="danger ghost" data-act="unSale" data-id="'+l.id+'">Undo sale</button>':'')
+    +'<button class="ghost" data-act="closeOverlay">Cancel</button></div>'
+    +'</div></div>';
+}
+/* ---------- actions ---------- */
+function logEntry(l,action,note){l.log=l.log||[];l.log.push({date:nowStamp(),d:today(),action,note:note||''});}
+document.addEventListener('click',e=>{
+  // don't trigger row-open when clicking inside data-stop cells
+  const stop=e.target.closest('[data-stop]');
+  let el=e.target.closest('[data-act]');
+  if(stop&&el&&el.tagName==='TR')el=null;
+  if(e.target.classList.contains('rowsel')){
+    const id=+e.target.dataset.id;
+    e.target.checked?SEL.add(id):SEL.delete(id);render();return;
+  }
+  if(e.target.id==='selAll'){
+    const list=filtered();
+    if(e.target.checked)list.forEach(l=>SEL.add(l.id));else list.forEach(l=>SEL.delete(l.id));
+    render();return;
+  }
+  if(!el)return;
+  const act=el.dataset.act,id=+el.dataset.id;
+  const A={
+    nav(){view=el.dataset.v;SEL.clear();render();},
+    setupAdmin(){const n=$('#suName').value.trim()||'Admin';const p=$('#suPw').value;
+      if(p.length<4){toast('Password needs at least 4 characters');return;}
+      if(p!==$('#suPw2').value){toast('Passwords don’t match');return;}
+      S.creds.__admin__=hash(p);S.creds.__adminName__=n;save();
+      setSess({user:n,role:'admin'});render();toast('Welcome, '+n);},
+    login(){const u=$('#loginUser').value,p=$('#loginPw').value;
+      if(u==='__admin__'){
+        if(hash(p)===S.creds.__admin__){setSess({user:S.creds.__adminName__||'Admin',role:'admin'});render();}
+        else toast('Wrong admin password');
+      }else{
+        const c=S.creds['rep:'+u];
+        if(c&&p===c.pin){setSess({user:u,role:'rep',mgr:!!c.mgr});view='dashboard';render();}
+        else toast('Wrong PIN — ask your admin');
+      }},
+    logout(){setSess(null);SEL.clear();$('#overlay').innerHTML='';render();},
+    calPrev(){CAL.m--;if(CAL.m<0){CAL.m=11;CAL.y--;}render();},
+    calNext(){CAL.m++;if(CAL.m>11){CAL.m=0;CAL.y++;}render();},
+    calToday(){CAL=null;render();},
+    toggleFresh(){F.fresh=!F.fresh;render();},
+    addDial(){const u=CUR.user,t=today();S.extraDials[u]=S.extraDials[u]||{};S.extraDials[u][t]=(S.extraDials[u][t]||0)+1;save();render();},
+    setDials(){const t=today(),logged=loggedDialCount(myLeads(),t),cur=dialCount(myLeads(),t);
+      const v=prompt('Set YOUR total dial count for today ('+logged+' already logged on leads):',cur);
+      if(v==null)return;const n=parseInt(v,10);
+      if(isNaN(n)||n<0){toast('Enter a number');return;}
+      const u=CUR.user;S.extraDials[u]=S.extraDials[u]||{};
+      S.extraDials[u][t]=Math.max(0,n-logged);save();render();
+      toast('Dials today: '+Math.max(n,logged)+(n<logged?' ('+logged+' are logged on leads — can’t go below that)':''));},
+    dayMore(){const d=el.dataset.d;const items=[];
+      myLeads().forEach(l=>{
+        if(l.callbackDate===d&&l.status!=='Sold'&&l.status!=='DNC')items.push({id:l.id,label:'📞 Callback — '+(l.name||fmtPhone(l.phone)),cls:'cb'});
+        if(l.sale&&l.sale.installDate===d)items.push({id:l.id,label:'🔧 Install — '+(l.name||'')+(l.sale.window?' ('+l.sale.window+')':''),cls:'inst'});
+      });
+      $('#overlay').innerHTML='<div class="modal"><div class="scrim" data-act="closeOverlay"></div><div class="box"><h3>'+fmtDate(d)+'</h3><div class="cal" style="display:block;margin-top:10px">'
+        +items.map(i=>'<button class="ev '+i.cls+'" style="font-size:13px;padding:7px 10px;margin-bottom:6px" data-act="openLead" data-id="'+i.id+'">'+esc(i.label)+'</button>').join('')
+        +'</div><div class="bar" style="margin-top:8px"><button class="ghost" data-act="closeOverlay">Close</button></div></div></div>';},
+    addLead(){const l=newLead({source:'manual',agent:isAdmin()?'':CUR.user});S.leads.unshift(l);save();view='leads';render();openLead(l.id);},
+    openLead(){openLead(id);},
+    closeOverlay(){$('#overlay').innerHTML='';render();},
+    sort(){const k=el.dataset.k;if(F.sort===k)F.dir*=-1;else{F.sort=k;F.dir=1;}render();},
+    setStatus(){const l=lead(id);const s=el.dataset.s;
+      if(s==='Sold'&&!l.sale){openSale(id);return;}
+      l.status=s;logEntry(l,'Status → '+s);save();openLead(id);},
+    logCall(){const l=lead(id);const disp=$('#callDisp').value,note=$('#callNote').value.trim();
+      l.lastCalled=today();l.callCount=(l.callCount||0)+1;
+      if(disp==='Sold'&&!l.sale){logEntry(l,'Call — Sold',note);save();openSale(id);return;}
+      l.status=disp;logEntry(l,'Call — '+disp,note);save();openLead(id);toast('Call logged');},
+    quickCall(){openLead(id);},
+    quickNI(){const l=lead(id);l.status='Not Interested';l.lastCalled=today();l.callCount=(l.callCount||0)+1;logEntry(l,'Call — Not Interested');save();render();toast(esc(l.name||'Lead')+' → Not Interested');},
+    openSale(){openSale(id);},
+    saveSale(){const l=lead(id);
+      const fn=$('#sFn').value.trim(),ln=$('#sLn').value.trim(),isp=$('#sIsp').value.trim(),
+        inst=$('#sInstall').value,by=$('#sBy').value.trim();
+      const missing=[];
+      if(!fn)missing.push('customer first name');
+      if(!ln)missing.push('customer last name');
+      if(!isp)missing.push('ISP');
+      if(!inst)missing.push('install date');
+      if(!by)missing.push('rep name');
+      else if(by.split(/\s+/).length<2)missing.push('rep LAST name too');
+      if(missing.length){toast('Required: '+missing.join(', '));return;}
+      const hadCallToday=(l.log||[]).some(e=>e.d===today()&&/^Call/.test(e.action));
+      l.sale={firstName:fn,lastName:ln,phone:$('#sPhone').value.trim(),email:$('#sEmail').value.trim(),
+        isp,plan:$('#sPlan').value.trim(),speed:$('#sSpeed').value.trim(),
+        comm:$('#sComm').value.trim(),soldDate:$('#sSold').value||today(),installDate:inst,
+        window:$('#sWindow').value.trim(),orderNum:$('#sOrder').value.trim(),soldBy:by,notes:$('#sNotes').value.trim()};
+      if(l.status!=='Sold'&&!hadCallToday){l.lastCalled=today();l.callCount=(l.callCount||0)+1;logEntry(l,'Call — Sold','auto-logged with sale');}
+      l.name=(fn+' '+ln).trim();
+      if(l.sale.phone)l.phone=l.sale.phone;
+      if(l.sale.email)l.email=l.sale.email;
+      l.isp=isp;
+      if(l.status!=='Sold'){l.status='Sold';logEntry(l,'SOLD — '+(l.sale.plan||l.sale.isp||''),'Install '+fmtDate(inst)+' · by '+by);}
+      else logEntry(l,'Sale updated');
+      save();$('#overlay').innerHTML='';render();toast('💰 Sale saved');},
+    unSale(){const l=lead(id);l.sale=null;l.status='Interested';logEntry(l,'Sale removed');save();$('#overlay').innerHTML='';render();},
+    delLead(){if(!confirm('Delete this lead?'))return;S.leads=S.leads.filter(x=>x.id!==id);SEL.delete(id);save();$('#overlay').innerHTML='';render();toast('Lead deleted');},
+    addAgent(){const v=$('#newAgent').value.trim();if(!v)return;
+      if(v.split(/\s+/).length<2&&!confirm('“'+v+'” has no last name. Full names keep sale records clean. Add anyway?'))return;
+      if(!S.agents.includes(v)){S.agents.push(v);const pin=String(Math.floor(1000+Math.random()*9000));S.creds['rep:'+v]={pin};toast(v+' added — PIN '+pin);}
+      save();render();},
+    delAgent(){const a=el.dataset.a;if(!confirm('Remove '+a+'? Their leads stay, unassigned.'))return;
+      S.agents=S.agents.filter(x=>x!==a);delete S.creds['rep:'+a];S.leads.forEach(l=>{if(l.agent===a)l.agent='';});save();render();},
+    resetPin(){const a=el.dataset.a;const pin=String(Math.floor(1000+Math.random()*9000));const c=S.creds['rep:'+a]||{};c.pin=pin;S.creds['rep:'+a]=c;save();render();toast(a+' — new PIN '+pin);},
+    toggleMgr(){const a=el.dataset.a;const c=S.creds['rep:'+a];if(!c)return;c.mgr=!c.mgr;save();render();
+      toast(a+(c.mgr?' can now import lead sheets (imports land unassigned — you assign them)':' — import rights removed'));},
+    starterFile(){const a=el.dataset.a;
+      download('fiberdesk-starter-'+a.replace(/\s+/g,'_')+'.json',JSON.stringify(starterPkg(a),null,1));
+      toast('Send this file to '+a+' with their PIN');},
+    copyInvite(){const a=el.dataset.a;const c=S.creds['rep:'+a]||{};
+      packCode(starterPkg(a)).then(code=>{
+        const txt='FiberDesk setup — '+a+'\n\n1) Open this link on your computer:\n'+APP_URL
+          +'\n\n2) On the first screen, paste the setup code below into “paste your setup code” and hit Load:\n\n'+code
+          +'\n\n3) Sign in as '+a+' — your PIN is '+(c.pin||'(ask me)')+'\n\nThat’s it. Your leads are loaded. Log every call.';
+        $('#overlay').innerHTML='<div class="modal"><div class="scrim" data-act="closeOverlay"></div><div class="box">'
+          +'<h3>📨 Invite for '+esc(a)+'</h3>'
+          +'<div class="hint" style="margin:6px 0 10px">Copy this whole message and text/email it to them. The code contains their '+starterPkg(a).leads.length+' leads + login.</div>'
+          +'<textarea id="invTxt" rows="12" readonly style="font-family:Consolas,monospace;font-size:11.5px">'+esc(txt)+'</textarea>'
+          +'<div class="bar" style="margin-top:10px"><button class="pri" data-act="copyInviteText">📋 Copy message</button><button class="ghost" data-act="closeOverlay">Close</button></div>'
+          +'</div></div>';
+      }).catch(()=>toast('Couldn’t build the invite'));},
+    copyInviteText(){const ta=$('#invTxt');ta.select();ta.setSelectionRange(0,ta.value.length);
+      const done=()=>toast('Copied — paste it into a text or email');
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(ta.value).then(done,()=>{document.execCommand('copy');done();});
+      else{document.execCommand('copy');done();}},
+    loadCode(){const v=$('#setupCode').value;
+      if(!v.trim()){toast('Paste your setup code first');return;}
+      unpackCode(v).then(d=>{
+        if(!d.leads||!d.creds)throw 0;
+        d.agents=d.agents||[];d.extraDials=d.extraDials||{};d.nextId=Math.max(1,...d.leads.map(l=>l.id+1),d.nextId||1);
+        S=d;save();render();toast('Loaded '+d.leads.length+' leads — sign in with your PIN');
+      }).catch(()=>toast('That code isn’t valid — make sure you copied the WHOLE code'));},
+    loadStarter(){const f=$('#starterFile').files[0];if(!f){toast('Choose your starter file first');return;}
+      f.text().then(t=>{try{
+        const d=JSON.parse(t);if(!d.leads||!d.creds)throw 0;
+        d.agents=d.agents||[];d.extraDials=d.extraDials||{};d.nextId=Math.max(1,...d.leads.map(l=>l.id+1),d.nextId||1);
+        S=d;save();render();toast('Loaded '+d.leads.length+' leads — sign in with your PIN');
+      }catch(e){toast('That file isn’t a valid starter file');}});},
+    exportWork(){
+      const mine=CUR.mgr?S.leads.filter(l=>l.agent===CUR.user||!l.agent):myLeads();
+      download('fiberdesk-work-'+(CUR.user.replace(/\s+/g,'_'))+'-'+today()+'.json',JSON.stringify({rep:CUR.user,exported:today(),leads:mine,extraDials:S.extraDials[CUR.user]||{}},null,1));},
+    mergeWork(){const f=$('#workFile').files[0];if(!f){toast('Choose a rep work file first');return;}
+      f.text().then(t=>{try{
+        const d=JSON.parse(t);const inc=Array.isArray(d)?d:d.leads;if(!Array.isArray(inc))throw 0;
+        const byPhone=new Map();S.leads.forEach(l=>{const p=normPhone(l.phone);if(p)byPhone.set(p,l);});
+        let upd=0,added=0;
+        inc.forEach(w=>{
+          const p=normPhone(w.phone);
+          const ex=p?byPhone.get(p):S.leads.find(l=>l.name===w.name&&l.address===w.address&&(w.name||w.address));
+          if(ex){
+            ['status','lastCalled','callbackDate','notes','isp','email','address','city','state','zip','name','phone2'].forEach(k=>{if(w[k])ex[k]=w[k];});
+            ex.callCount=Math.max(ex.callCount||0,w.callCount||0);
+            if(w.sale)ex.sale=w.sale;
+            if((w.log||[]).length>(ex.log||[]).length)ex.log=w.log;
+            if(w.agent)ex.agent=w.agent;
+            upd++;
+          }else{
+            const{id,...rest}=w;S.leads.push(newLead(rest));added++;
+            if(p)byPhone.set(p,S.leads[S.leads.length-1]);
+          }
+        });
+        if(d.rep&&d.extraDials){S.extraDials=S.extraDials||{};const mine=S.extraDials[d.rep]||{};
+          for(const day in d.extraDials)mine[day]=Math.max(mine[day]||0,d.extraDials[day]||0);
+          S.extraDials[d.rep]=mine;}
+        save();render();toast('Merged: '+upd+' updated, '+added+' new');
+      }catch(e){toast('That file isn’t a valid work export');}});},
+    bulkAssign(){const a=$('#bulkAgent').value;if(!a){toast('Pick a rep first');return;}
+      S.leads.forEach(l=>{if(SEL.has(l.id)){l.agent=a;}});save();render();toast(SEL.size+' leads → '+a);},
+    bulkRR(){const ag=agentsOf();if(!ag.length){toast('Add reps in the Team tab first');return;}
+      let i=0;S.leads.forEach(l=>{if(SEL.has(l.id)){l.agent=ag[i%ag.length];i++;}});save();render();toast(i+' leads split across '+ag.length+' reps');},
+    bulkStatus(){const s=$('#bulkStatus').value;if(!s){toast('Pick a status first');return;}
+      S.leads.forEach(l=>{if(SEL.has(l.id)){l.status=s;logEntry(l,'Status → '+s+' (bulk)');}});save();render();},
+    bulkDelete(){if(!confirm('Delete '+SEL.size+' leads?'))return;S.leads=S.leads.filter(l=>!SEL.has(l.id));SEL.clear();save();render();},
+    clearSel(){SEL.clear();render();},
+    exportLeads(){const rows=[['Name','Phone','Phone2','Email','Address','City','State','ZIP','ISP','Rep','Status','Last Called','Calls','Callback','Source','Notes']];
+      filtered().forEach(l=>rows.push([l.name,l.phone,l.phone2,l.email,l.address,l.city,l.state,l.zip,l.isp,l.agent,l.status,l.lastCalled,l.callCount||0,l.callbackDate,l.source,l.notes]));
+      download('fiberdesk-leads-'+today()+'.csv',csvOf(rows));},
+    exportSales(){const rows=[['Customer','Phone','Address','City','State','ZIP','ISP','Plan','Speed','Commission','Sold By','Sale Date','Install Date','Install Window','Order #','Notes']];
+      myLeads().filter(l=>l.sale).forEach(l=>{const s=l.sale;rows.push([l.name,l.phone,l.address,l.city,l.state,l.zip,s.isp,s.plan,s.speed,s.comm,s.soldBy,s.soldDate,s.installDate,s.window,s.orderNum,s.notes]);});
+      download('fiberdesk-sales-'+today()+'.csv',csvOf(rows));},
+    backup(){download('fiberdesk-backup-'+today()+'.json',JSON.stringify(S,null,1));},
+    restore(){const f=$('#restoreFile').files[0];if(!f){toast('Choose a backup file first');return;}
+      f.text().then(t=>{try{const d=JSON.parse(t);if(!d.leads)throw 0;S=d;S.creds=S.creds||{};S.extraDials=S.extraDials||{};S.nextId=S.nextId||(Math.max(0,...S.leads.map(l=>l.id))+1);save();render();toast('Restored '+S.leads.length+' leads');}catch(e){toast('That file isn’t a valid backup');}});},
+    clearAll(){if(!confirm('Wipe ALL leads, sales, and reps from this browser?'))return;if(!confirm('Really sure? This cannot be undone.'))return;
+      S={leads:[],agents:[],nextId:1,creds:{__admin__:S.creds.__admin__,__adminName__:S.creds.__adminName__},extraDials:{}};save();render();},
+    parseImport(){
+      const doParse=t=>{
+        if(!t||!t.trim()){toast('Paste rows or choose a file first');return;}
+        const rows=parseTable(t);
+        if(rows.length<2){toast('Need a header row plus at least one lead');return;}
+        const headers=rows[0];
+        IMP={headers,rows:rows.slice(1),map:headers.map(guessField)};
+        render();
+      };
+      const f=$('#impFile').files[0];
+      if(f)f.text().then(doParse);else doParse($('#impPaste').value);},
+    cancelImport(){IMP=null;render();},
+    doImport(){
+      if(!IMP)return;
+      const defIsp=$('#impIsp').value.trim(),src=$('#impSrc').value.trim(),assign=$('#impAssign')?$('#impAssign').value:'';
+      const fmode=$('#impFilter')?$('#impFilter').value:'drop';
+      // KEEP = resellable outcomes; tested before DROP so "Install Failed" keeps, not drops on "install"
+      const KEEP=/cancel|cannot\s*comp|can'?t\s*comp|couldn'?t\s*comp|\bcnc\b|unable|no\s*access|access\s*issue|missed|no.?show|fail|resched|not\s*interested|changed\s*mind|callback|call\s*back|\bcwa\b|non.?pay|\blost\b|not\s*serviceable|never\s*ordered/i;
+      // DROP = has service or actively getting it, plus junk "duplicate" rows
+      const DROP=/complet|install|\bactive\b|\bdone\b|closed|duplicate/i;
+      // Status-ish columns are judged left-to-right; the first decisive value wins
+      // ("Stage" columns are authoritative and come before the misleading "Status" column in ISP exports)
+      const judge=vals=>{for(const v of vals){if(!v)continue;if(KEEP.test(v))return'keep';if(DROP.test(v))return'drop';}return'';};
+      // existing leads are NEVER touched by an import — new rows only, matched by phone (or name+address when no phone)
+      const existing=new Set(S.leads.map(l=>normPhone(l.phone)).filter(Boolean));
+      const existingNA=new Set(S.leads.map(l=>((l.name||'')+'|'+(l.address||'')).toLowerCase()).filter(k=>k!=='|'));
+      const ag=agentsOf();let rr=0,added=0,skipped=0,dropped=0,fresh=0;
+      IMP.rows.forEach(r=>{
+        const o={};let fn='',ln='';const osVals=[];
+        IMP.map.forEach((f,i)=>{const v=(r[i]||'').trim();if(!v||f==='skip')return;
+          if(f==='firstName')fn=fn||v;else if(f==='lastName')ln=ln||v;
+          else if(f==='orderStatus')osVals.push(v);
+          else if(f==='notes')o.notes=(o.notes?o.notes+' | ':'')+v;
+          else if(f==='lastCalled'||f==='callbackDate'||f==='orderDate'){if(!o[f])o[f]=toISO(v);}
+          else if(f==='status'){if(!o.status)o.status=STATUSES.find(s=>s.toLowerCase()===v.toLowerCase())||'New';}
+          else if(!o[f])o[f]=v;});
+        const verdict=judge(osVals);
+        if(fmode==='strict'&&verdict!=='keep'){dropped++;return;}
+        if(fmode==='drop'&&verdict==='drop'){dropped++;return;}
+        if(verdict==='keep')o.cancelLead=true;
+        if(osVals.length)o.notes='Order status: '+osVals.join(' / ')+(o.notes?' · '+o.notes:'');
+        if(fn||ln)o.name=o.name||(fn+' '+ln).trim();
+        if(!o.name&&!o.phone){skipped++;return;}
+        const np=normPhone(o.phone);
+        const na=((o.name||'')+'|'+(o.address||'')).toLowerCase();
+        if(np?existing.has(np):(na!=='|'&&existingNA.has(na))){skipped++;return;}
+        if(np)existing.add(np);
+        if(na!=='|')existingNA.add(na);
+        if(!o.isp&&defIsp)o.isp=defIsp;
+        if(!o.source&&src)o.source=src;
+        if(!o.agent){if(assign==='__rr__'&&ag.length){o.agent=ag[rr%ag.length];rr++;}else if(assign&&assign!=='__rr__')o.agent=assign;}
+        if(o.lastCalled)o.callCount=1;
+        const nl=newLead(o);S.leads.push(nl);added++;if(isFresh(nl))fresh++;
+      });
+      save();IMP=null;view='leads';F={q:'',status:'',agent:'',isp:'',fresh:false,sort:'createdAt',dir:-1};render();
+      toast(added+' new leads added'+(fresh?' · 🔥 '+fresh+' fresh cancels':'')+(dropped?' · '+dropped+' filtered out (completed/installed)':'')+(skipped?' · '+skipped+' already in system (left untouched)':''));},
+  };
+  if(A[act])A[act]();
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset&&t.dataset.f){const l=lead(+t.dataset.id);if(l){l[t.dataset.f]=t.value;save();}return;}
+  if(t.id==='q'){F.q=t.value;render();$('#q').focus();const q=$('#q');q.setSelectionRange(q.value.length,q.value.length);return;}
+  if(t.id==='fStatus'){F.status=t.value;render();return;}
+  if(t.id==='fAgent'){F.agent=t.value;render();return;}
+  if(t.id==='fIsp'){F.isp=t.value;render();return;}
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='q'){F.q=e.target.value;
+    clearTimeout(window._qh);window._qh=setTimeout(()=>{render();const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length);}},250);}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#overlay').innerHTML='';render();}});
+render();
+</script>
+
+</body>
+</html>
