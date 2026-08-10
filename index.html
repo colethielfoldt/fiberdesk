@@ -249,7 +249,7 @@ async function download(filename,text){
 }
 function csvOf(rows){return rows.map(r=>r.map(c=>{c=String(c==null?'':c);return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c;}).join(',')).join('\r\n');}
 /* ---------- setup codes (invite links) ---------- */
-const APP_URL='https://claude.ai/code/artifact/9af05570-1d67-4baf-9f8a-aaf032bb6feb';
+const APP_URL='https://colethielfoldt.github.io/fiberdesk/';
 function b64(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s);}
 function unb64(s){const bin=atob(s);const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);return u8;}
 async function packCode(obj){
@@ -504,7 +504,8 @@ function vLeads(){
     +'<button data-act="toggleFresh" class="'+(F.fresh?'pri':'')+'" title="Cancels/fallouts from the last 30 days">🔥 Fresh cancels ('+myLeads().filter(isFresh).length+')</button>'
     +'<span class="chip num">'+list.length+' of '+myLeads().length+'</span>'
     +'<button data-act="exportLeads">⬇ Export CSV</button>'
-    +(!isAdmin()?'<button class="pri" data-act="exportWork" title="Download your work file and send it to your admin">⬆ Export my work</button>':'')
+    +(!isAdmin()?'<button class="pri" data-act="exportWork" title="Download your work file and send it to your admin">⬆ Export my work</button>'
+      +'<button data-act="openMergeCode" title="Paste a new leads code from your admin — adds new assignments without touching your work">📥 New leads code</button>':'')
     +'</div>';
   if(SEL.size){
     h+='<div class="bulk"><b class="num">'+SEL.size+' selected</b>'
@@ -858,6 +859,33 @@ document.addEventListener('click',e=>{
       const done=()=>toast('Copied — paste it into a text or email');
       if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(ta.value).then(done,()=>{document.execCommand('copy');done();});
       else{document.execCommand('copy');done();}},
+    openMergeCode(){$('#overlay').innerHTML='<div class="modal"><div class="scrim" data-act="closeOverlay"></div><div class="box">'
+      +'<h3>📥 Load New Leads</h3>'
+      +'<div class="hint" style="margin:6px 0 10px">Paste the code your admin sent you. Your existing leads, calls, and sales are kept — new assignments get added on top.</div>'
+      +'<textarea id="mergeCodeBox" rows="5" placeholder="FD1.…"></textarea>'
+      +'<div class="bar" style="margin-top:10px"><button class="pri" data-act="mergeCode">Load</button><button class="ghost" data-act="closeOverlay">Cancel</button></div></div></div>';},
+    mergeCode(){const v=$('#mergeCodeBox').value;
+      if(!v.trim()){toast('Paste the code first');return;}
+      unpackCode(v).then(d=>{
+        if(!d.leads)throw 0;
+        const byPhone=new Map();S.leads.forEach(l=>{const p=normPhone(l.phone);if(p)byPhone.set(p,l);});
+        let added=0,upd=0;
+        d.leads.forEach(w=>{
+          const p=normPhone(w.phone);
+          const ex=p?byPhone.get(p):S.leads.find(l=>l.name===w.name&&l.address===w.address&&(w.name||w.address));
+          if(ex){
+            if(w.agent)ex.agent=w.agent;
+            ['isp','email','address','city','state','zip','source','orderDate','name','phone2'].forEach(k=>{if(!ex[k]&&w[k])ex[k]=w[k];});
+            if(w.cancelLead)ex.cancelLead=true;
+            if(!ex.notes&&w.notes)ex.notes=w.notes;
+            upd++;
+          }else{const rest=Object.assign({},w);delete rest.id;const nl=newLead(rest);S.leads.push(nl);if(p)byPhone.set(p,nl);added++;}
+        });
+        if(d.agents)d.agents.forEach(a=>{if(S.agents.indexOf(a)<0)S.agents.push(a);});
+        if(d.creds&&CUR&&d.creds['rep:'+CUR.user])S.creds['rep:'+CUR.user]=d.creds['rep:'+CUR.user];
+        save();$('#overlay').innerHTML='';render();
+        toast('Loaded: '+added+' new lead'+(added===1?'':'s')+(upd?' · '+upd+' updated':''));
+      }).catch(()=>toast('That code isn’t valid — make sure you copied the WHOLE thing'));},
     loadCode(){const v=$('#setupCode').value;
       if(!v.trim()){toast('Paste your setup code first');return;}
       unpackCode(v).then(d=>{
