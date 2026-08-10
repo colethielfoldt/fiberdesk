@@ -184,6 +184,7 @@ body.auth .tabs,body.auth #btnNew,body.auth #who,body.auth #btnOut,body.auth #bt
   </nav>
   <div class="spacer"></div>
   <span class="who" id="who"></span>
+  <span id="syncdot" class="who" style="font-size:11px"></span>
   <button id="btnDial" data-act="addDial" title="Count a dial that isn’t logged on a lead — keeps your dial count live while you power-dial">📞 +1 Dial</button>
   <button id="btnOut" class="ghost" data-act="logout">Log out</button>
   <button id="btnNew" class="pri" data-act="addLead">＋ New Lead</button>
@@ -209,7 +210,96 @@ function load(){
     return d;}}catch(e){}
   return {leads:[],agents:[],nextId:1,creds:{},extraDials:{}};
 }
-function save(){localStorage.setItem(LS,JSON.stringify(S));}
+function save(){localStorage.setItem(LS,JSON.stringify(S));if(SYNC)diffAndQueue();}
+/* ---------- live sync (Supabase/PostgREST) ---------- */
+const APP_SYNC={u:'https://ttwhukiriobqxrvkozvi.supabase.co',k:'sb_publishable_zi8CI2Kca-rozXruI7bXig_K2UxvpCd'};
+const SYNC=(window.FD_SYNC&&window.FD_SYNC.u)?window.FD_SYNC:(APP_SYNC.u.indexOf('http')===0?APP_SYNC:null);
+let PUSHQ=new Map(),METAQ=new Map(),prevSnap={},prevMeta={},pushing=false,pushT=null,bootDone=!SYNC;
+let lastPull=+(localStorage.getItem(LS+'_pull')||0);
+function sh(x){return Object.assign({'apikey':SYNC.k,'Authorization':'Bearer '+SYNC.k,'Content-Type':'application/json'},x||{});}
+function prevSnapRefresh(){prevSnap={};S.leads.forEach(l=>{prevSnap[l.id]=JSON.stringify(l);});
+  prevMeta={agents:JSON.stringify(S.agents),creds:JSON.stringify(S.creds)};
+  if(CUR)prevMeta['dials:'+CUR.user]=JSON.stringify(S.extraDials[CUR.user]||{});}
+function diffAndQueue(){
+  const cur={};
+  S.leads.forEach(l=>{cur[l.id]=JSON.stringify(l);});
+  for(const id in cur)if(cur[id]!==prevSnap[id]){const l=S.leads.find(x=>String(x.id)===id);l._ts=Date.now();cur[id]=JSON.stringify(l);PUSHQ.set(l.id,l);}
+  for(const id in prevSnap)if(!(id in cur))PUSHQ.set(+id,{id:+id,_ts:Date.now(),deleted:true});
+  prevSnap=cur;
+  const metas={agents:S.agents,creds:S.creds};
+  if(CUR)metas['dials:'+CUR.user]=S.extraDials[CUR.user]||{};
+  for(const k in metas){const j=JSON.stringify(metas[k]);if(j!==prevMeta[k]){prevMeta[k]=j;METAQ.set(k,JSON.parse(j));}}
+  clearTimeout(pushT);pushT=setTimeout(pushNow,1200);
+  setSyncBadge('dirty');
+}
+async function pushNow(){
+  if(!SYNC||pushing)return;
+  if(!PUSHQ.size&&!METAQ.size)return;
+  pushing=true;
+  try{
+    if(PUSHQ.size){
+      const rows=[...PUSHQ.values()].map(l=>({id:l.id,doc:l,ts:l._ts||Date.now()}));
+      const r=await fetch(SYNC.u+'/rest/v1/leads?on_conflict=id',{method:'POST',headers:sh({'Prefer':'resolution=merge-duplicates'}),body:JSON.stringify(rows)});
+      if(r.ok)PUSHQ.clear();
+    }
+    if(METAQ.size){
+      const rows=[...METAQ.entries()].map(([k,doc])=>({key:k,doc,ts:Date.now()}));
+      const r=await fetch(SYNC.u+'/rest/v1/meta?on_conflict=key',{method:'POST',headers:sh({'Prefer':'resolution=merge-duplicates'}),body:JSON.stringify(rows)});
+      if(r.ok)METAQ.clear();
+    }
+    setSyncBadge(PUSHQ.size||METAQ.size?'dirty':'ok');
+  }catch(e){setSyncBadge('off');}
+  pushing=false;
+}
+async function pullNow(){
+  if(!SYNC)return;
+  try{
+    const r=await fetch(SYNC.u+'/rest/v1/leads?select=id,doc,ts&ts=gt.'+lastPull+'&order=ts.asc',{headers:sh()});
+    if(!r.ok){setSyncBadge('off');return;}
+    const rows=await r.json();let changed=false;
+    rows.forEach(row=>{
+      lastPull=Math.max(lastPull,row.ts||0);
+      const w=row.doc;if(!w)return;
+      if(PUSHQ.has(w.id))return;
+      const i=S.leads.findIndex(l=>l.id===w.id);
+      if(w.deleted){if(i>-1){S.leads.splice(i,1);changed=true;}return;}
+      if(i<0){S.leads.push(w);changed=true;}
+      else if((w._ts||0)>(S.leads[i]._ts||0)){S.leads[i]=w;changed=true;}
+    });
+    const r2=await fetch(SYNC.u+'/rest/v1/meta?select=key,doc,ts',{headers:sh()});
+    if(r2.ok){(await r2.json()).forEach(m=>{
+      if(!m||!m.key)return;
+      if(m.key==='agents'&&!METAQ.has('agents')&&JSON.stringify(S.agents)!==JSON.stringify(m.doc)){S.agents=m.doc||[];changed=true;}
+      else if(m.key==='creds'&&!METAQ.has('creds')&&JSON.stringify(S.creds)!==JSON.stringify(m.doc)){S.creds=m.doc||{};changed=true;}
+      else if(m.key.indexOf('dials:')===0){const u=m.key.slice(6);if(!CUR||u!==CUR.user){if(JSON.stringify(S.extraDials[u])!==JSON.stringify(m.doc)){S.extraDials[u]=m.doc;changed=true;}}}
+    });}
+    localStorage.setItem(LS+'_pull',String(lastPull));
+    if(changed){
+      localStorage.setItem(LS,JSON.stringify(S));
+      prevSnapRefresh();
+      if(!$('#overlay').innerHTML)render();
+    }
+    setSyncBadge('ok');
+  }catch(e){setSyncBadge('off');}
+}
+function setSyncBadge(st){const b=$('#syncdot');if(!b)return;
+  b.textContent=st==='ok'?'● live':st==='dirty'?'● saving…':'● offline';
+  b.style.color=st==='ok'?'var(--good)':st==='dirty'?'var(--warn)':'var(--bad)';}
+async function bootSync(){
+  if(!SYNC)return;
+  await pullNow();
+  // first boot of the whole system: admin copy seeds the empty database
+  if(lastPull===0&&S.creds.__admin__&&S.leads.length){
+    S.leads.forEach(l=>{l._ts=l._ts||Date.now();PUSHQ.set(l.id,l);});
+    METAQ.set('agents',S.agents);METAQ.set('creds',S.creds);
+    await pushNow();
+  }
+  prevSnapRefresh();
+  bootDone=true;render();
+  setInterval(()=>{pushNow();pullNow();},15000);
+  window.addEventListener('focus',pullNow);
+  window.addEventListener('beforeunload',pushNow);
+}
 /* ---------- auth ---------- */
 let CUR=null;
 try{CUR=JSON.parse(sessionStorage.getItem('fiber_sess')||'null');}catch(e){}
@@ -278,7 +368,7 @@ function starterPkg(a){
 }
 /* ---------- lead helpers ---------- */
 function newLead(o){
-  return Object.assign({id:S.nextId++,name:'',phone:'',phone2:'',email:'',address:'',city:'',state:'',zip:'',
+  return Object.assign({id:(SYNC?Date.now()*100+Math.floor(Math.random()*100):S.nextId++),name:'',phone:'',phone2:'',email:'',address:'',city:'',state:'',zip:'',
     isp:'',source:'',agent:'',status:'New',lastCalled:'',callCount:0,callbackDate:'',notes:'',log:[],
     createdAt:today(),orderDate:'',cancelLead:false,sale:null},o||{});
 }
@@ -312,6 +402,7 @@ function render(){
   const m=$('#main');
   const authed=!!S.creds.__admin__&&!!CUR;
   document.body.classList.toggle('auth',!authed);
+  if(SYNC&&!bootDone&&!S.creds.__admin__){m.innerHTML='<div class="card login"><h2>Connecting…</h2><div class="hint">Loading the team database. One second.</div></div>';return;}
   if(!S.creds.__admin__){m.innerHTML=vSetup();return;}
   if(!CUR){m.innerHTML=vLogin();return;}
   const canImport=isAdmin()||!!CUR.mgr;
@@ -1018,7 +1109,9 @@ document.addEventListener('input',e=>{
     clearTimeout(window._qh);window._qh=setTimeout(()=>{render();const q=$('#q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length);}},250);}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#overlay').innerHTML='';render();}});
+if(SYNC)prevSnapRefresh();
 render();
+bootSync();
 </script>
 
 </body>
