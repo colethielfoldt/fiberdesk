@@ -213,7 +213,7 @@ function load(){
 function save(){localStorage.setItem(LS,JSON.stringify(S));if(SYNC)diffAndQueue();}
 /* ---------- live sync (Supabase/PostgREST) ---------- */
 const APP_SYNC={u:'https://ttwhukiriobqxrvkozvi.supabase.co',k:'sb_publishable_zi8CI2Kca-rozXruI7bXig_K2UxvpCd'};
-const SYNC=(window.FD_SYNC&&window.FD_SYNC.u)?window.FD_SYNC:(APP_SYNC.u.indexOf('http')===0?APP_SYNC:null);
+const SYNC=(window.FD_SYNC===false)?null:((window.FD_SYNC&&window.FD_SYNC.u)?window.FD_SYNC:(APP_SYNC.u.indexOf('http')===0?APP_SYNC:null));
 let PUSHQ=new Map(),METAQ=new Map(),prevSnap={},prevMeta={},pushing=false,pushT=null,bootDone=!SYNC;
 let lastPull=+(localStorage.getItem(LS+'_pull')||0);
 function sh(x){return Object.assign({'apikey':SYNC.k,'Authorization':'Bearer '+SYNC.k,'Content-Type':'application/json'},x||{});}
@@ -374,6 +374,7 @@ function newLead(o){
 }
 function lead(id){return S.leads.find(l=>l.id===id);}
 function isFresh(l){return !!l.cancelLead&&l.status!=='Sold'&&l.status!=='DNC'&&(l.orderDate||l.createdAt)>=isoDaysAgo(30);}
+function normAddr(l){const a=(l.address||'').trim();if(!a)return'';return(a+'|'+(l.city||'')).toUpperCase().replace(/[^A-Z0-9|]/g,'');}
 function agentsOf(){return S.agents.slice().sort((a,b)=>a.localeCompare(b));}
 function locOf(l){return[l.city,l.state].filter(Boolean).join(', ')||l.zip||'';}
 /* ---------- filtering ---------- */
@@ -726,6 +727,9 @@ function vImport(){
       +'<div class="bar"><button class="pri" data-act="doImport">Import '+IMP.rows.length+' leads</button><button class="ghost" data-act="cancelImport">Cancel</button><span class="hint">Duplicates (same phone) are skipped · completed/installed orders are filtered out using the Order Status column.</span></div></div>';
   }
   if(!isAdmin())return h;
+  h+='<div class="card"><h2>Housekeeping</h2><div class="bar">'
+    +'<button data-act="dedupeLeads">🧹 Remove duplicate leads</button>'
+    +'<span class="hint">Scans the whole board for repeats (same phone, or same address) and keeps the copy with the most work on it — calls, sales, and notes are never lost.</span></div></div>';
   h+='<div class="card"><h2>Merge a Rep’s Work File</h2><div class="bar">'
     +'<input type="file" id="workFile" accept=".json,.txt" style="max-width:260px">'
     +'<button class="pri" data-act="mergeWork">Merge into master</button></div>'
@@ -993,6 +997,34 @@ document.addEventListener('click',e=>{
     exportWork(){
       const mine=CUR.mgr?S.leads.filter(l=>l.agent===CUR.user||!l.agent):myLeads();
       download('fiberdesk-work-'+(CUR.user.replace(/\s+/g,'_'))+'-'+today()+'.json',JSON.stringify({rep:CUR.user,exported:today(),leads:mine,extraDials:S.extraDials[CUR.user]||{}},null,1));},
+    dedupeLeads(){
+      const groups=new Map();
+      S.leads.forEach(l=>{
+        const p=normPhone(l.phone),a=normAddr(l);
+        const key=p?'p:'+p:(a?'a:'+a:'x:'+l.id);
+        (groups.get(key)||groups.set(key,[]).get(key)).push(l);
+      });
+      // also fold same-address leads into phone groups when both exist
+      const dupes=[...groups.values()].filter(g=>g.length>1);
+      if(!dupes.length){toast('No duplicates found — board is clean ✅');return;}
+      const removing=dupes.reduce((n,g)=>n+g.length-1,0);
+      if(!confirm('Found '+removing+' duplicate lead'+(removing>1?'s':'')+' across '+dupes.length+' matches (same phone or address).\n\nKeep the most-worked copy of each and remove the rest?'))return;
+      const score=l=>(l.sale?1e9:0)+(l.callCount||0)*1e4+((l.log||[]).length)*100+(l.notes?1:0)+(l.status!=='New'?10:0);
+      const kill=new Set();
+      dupes.forEach(g=>{
+        g.sort((x,y)=>score(y)-score(x));
+        const keep=g[0];
+        g.slice(1).forEach(l=>{
+          if(l.notes&&(keep.notes||'').indexOf(l.notes)<0)keep.notes=(keep.notes?keep.notes+' · ':'')+l.notes;
+          if(!keep.agent&&l.agent)keep.agent=l.agent;
+          keep.callCount=(keep.callCount||0)+(l.callCount||0);
+          if((l.log||[]).length)keep.log=(keep.log||[]).concat(l.log);
+          kill.add(l.id);
+        });
+      });
+      S.leads=S.leads.filter(l=>!kill.has(l.id));
+      SEL.clear();save();render();
+      toast('🧹 Removed '+kill.size+' duplicates — calls and notes were folded into the kept leads');},
     mergeWork(){const f=$('#workFile').files[0];if(!f){toast('Choose a rep work file first');return;}
       f.text().then(t=>{try{
         const d=JSON.parse(t);const inc=Array.isArray(d)?d:d.leads;if(!Array.isArray(inc))throw 0;
@@ -1049,8 +1081,9 @@ document.addEventListener('click',e=>{
       const f=$('#impFile').files[0];
       if(f)f.text().then(doParse);else doParse($('#impPaste').value);},
     cancelImport(){IMP=null;render();},
-    doImport(){
+    async doImport(){
       if(!IMP)return;
+      if(SYNC){toast('Checking the team board for duplicates…');await pullNow();}
       const defIsp=$('#impIsp').value.trim(),src=$('#impSrc').value.trim(),assign=$('#impAssign')?$('#impAssign').value:'';
       const fmode=$('#impFilter')?$('#impFilter').value:'drop';
       // KEEP = resellable outcomes; tested before DROP so "Install Failed" keeps, not drops on "install"
@@ -1063,6 +1096,7 @@ document.addEventListener('click',e=>{
       // existing leads are NEVER touched by an import — new rows only, matched by phone (or name+address when no phone)
       const existing=new Set(S.leads.map(l=>normPhone(l.phone)).filter(Boolean));
       const existingNA=new Set(S.leads.map(l=>((l.name||'')+'|'+(l.address||'')).toLowerCase()).filter(k=>k!=='|'));
+      const existingAddr=new Set(S.leads.map(normAddr).filter(Boolean));
       const ag=agentsOf();let rr=0,added=0,skipped=0,dropped=0,fresh=0;
       IMP.rows.forEach(r=>{
         const o={};let fn='',ln='';const osVals=[];
@@ -1082,8 +1116,12 @@ document.addEventListener('click',e=>{
         if(!o.name&&!o.phone){skipped++;return;}
         const np=normPhone(o.phone);
         const na=((o.name||'')+'|'+(o.address||'')).toLowerCase();
-        if(np?existing.has(np):(na!=='|'&&existingNA.has(na))){skipped++;return;}
+        const ak=normAddr(o);
+        if(np&&existing.has(np)){skipped++;return;}
+        if(ak&&existingAddr.has(ak)){skipped++;return;}
+        if(!np&&na!=='|'&&existingNA.has(na)){skipped++;return;}
         if(np)existing.add(np);
+        if(ak)existingAddr.add(ak);
         if(na!=='|')existingNA.add(na);
         if(!o.isp&&defIsp)o.isp=defIsp;
         if(!o.source&&src)o.source=src;
@@ -1098,7 +1136,11 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
   const t=e.target;
-  if(t.dataset&&t.dataset.f){const l=lead(+t.dataset.id);if(l){l[t.dataset.f]=t.value;save();}return;}
+  if(t.dataset&&t.dataset.f){const l=lead(+t.dataset.id);if(l){l[t.dataset.f]=t.value;save();
+    if(t.dataset.f==='phone'){const np=normPhone(t.value);
+      if(np){const other=S.leads.find(x=>x.id!==l.id&&normPhone(x.phone)===np);
+        if(other)toast('⚠ That number is already on “'+(other.name||'another lead')+'”'+(other.agent?' ('+other.agent+')':''));}}}
+    return;}
   if(t.id==='q'){F.q=t.value;render();$('#q').focus();const q=$('#q');q.setSelectionRange(q.value.length,q.value.length);return;}
   if(t.id==='fStatus'){F.status=t.value;render();return;}
   if(t.id==='fAgent'){F.agent=t.value;render();return;}
